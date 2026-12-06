@@ -8,11 +8,10 @@
   * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   html,body { width:100%; height:100%; overflow:hidden; background:#0a1628; font-family:"PingFang SC","Microsoft YaHei",sans-serif; }
   
-  /* 画布：粒子与礼花 */
   #canvas { position:absolute; inset:0; width:100%; height:100%; z-index:1; pointer-events:none; }
-
-  /* 弹窗区域 */
   #stage { position:absolute; inset:0; overflow:hidden; z-index:10; pointer-events:none; }
+
+  /* 弹窗样式 */
   .wish {
     position:absolute;
     min-width:120px; max-width:78vw;
@@ -21,9 +20,8 @@
     background:#fff;
     box-shadow:0 8px 24px rgba(180,120,80,.18);
     font-size:16px; line-height:1.5; color:#5a3d2b;
-    cursor:grab;
     user-select:none;
-    pointer-events:auto; /* 让弹窗可以点击拖动 */
+    pointer-events:auto; 
     animation:pop .25s cubic-bezier(.2,1.4,.5,1) both;
     will-change:transform;
     border:2px solid #ffe3c8;
@@ -36,7 +34,6 @@
     font-size:14px; font-weight:bold; cursor:pointer;
   }
 
-  /* 底部逃生按钮（一开始隐藏） */
   #finishBtn {
     position:fixed; bottom:24px; left:50%; transform:translateX(-50%);
     padding:12px 30px; border-radius:999px; border:none;
@@ -48,7 +45,6 @@
   #finishBtn.show { opacity:1; pointer-events:auto; }
   #finishBtn:active { transform:translateX(-50%) scale(.96); }
 
-  /* 最终祝福画面 */
   #finale {
     position:fixed; inset:0; display:none; align-items:center; justify-content:center;
     background:rgba(10,22,40,.85); z-index:10000; text-align:center; padding:24px;
@@ -69,6 +65,9 @@
 </head>
 <body>
 
+<!-- 背景音乐 -->
+<audio id="bgm" src="bgm.mp3" preload="auto" loop></audio>
+
 <canvas id="canvas"></canvas>
 <div id="stage"></div>
 <button id="finishBtn">妈妈我错了，看最终祝福</button>
@@ -82,7 +81,7 @@
 </div>
 
 <script>
-/* ================= 1. 365句文案 ================= */
+/* ================= 1. 365句文案（保持不变） ================= */
 const WISHES = [
   "妈妈，生日快乐！","今天你最大！","妈妈，你永远18岁！","多吃点蛋糕，不怕胖！","谢谢你把我养这么好",
   "妈妈我爱你！","今天不许唠叨我哦","你是全世界最好的妈妈","妈妈，少操点心，多享点福","生日快乐，我的女神！",
@@ -197,10 +196,19 @@ const ctx = canvas.getContext('2d');
 const stage = document.getElementById('stage');
 const finishBtn = document.getElementById('finishBtn');
 const finale = document.getElementById('finale');
+const bgm = document.getElementById('bgm'); // 获取音频元素
 
 let W, H, DPR;
 let state = 'gather'; 
 let time = 0;
+let cakeSpawnedTime = 0; // 记录蛋糕成型的时间
+
+// 为了应对手机浏览器的自动播放限制，点击屏幕任意位置启动音乐
+document.body.addEventListener('click', () => {
+  if (bgm.paused && state !== 'ended') {
+    bgm.play().catch(e => console.log("等待用户交互播放音频"));
+  }
+}, { once: true }); // 只监听一次
 
 function resize() {
   DPR = Math.min(window.devicePixelRatio || 1, 2);
@@ -294,12 +302,9 @@ let popupTimer = null;
 let count = 0;
 
 function startPopups() {
-  // 第一波：瞬间在屏幕各处撒下 15 个弹窗（铺场）
   for(let i=0; i<15; i++) {
     spawnWish();
   }
-  
-  // 后面继续 2 倍速疯狂弹出
   const loop = () => {
     if (state === 'ended' || count > 150) return;
     spawnWish();
@@ -321,25 +326,19 @@ function spawnWish() {
   close.textContent = '×';
   el.appendChild(close);
 
-  // 获取当前屏幕宽高
   const vw = window.innerWidth;
   const vh = window.innerHeight;
-
-  // 🚀 核心：网格均匀分布算法
-  const cols = 5; // 横向 5 个格子
-  const rows = 4; // 纵向 4 个格子
-  
+  const cols = 5;
+  const rows = 4;
   const cellW = vw / cols;
   const cellH = vh / rows;
 
   const col = Math.floor(Math.random() * cols);
   const row = Math.floor(Math.random() * rows);
 
-  // 在格子内随机偏移，留边距防溢出
   let left = col * cellW + (Math.random() * (cellW - 180)); 
   let top = row * cellH + (Math.random() * (cellH - 90));
 
-  // 边界保护
   left = Math.max(10, Math.min(left, vw - 180));
   top = Math.max(10, Math.min(top, vh - 90));
 
@@ -390,16 +389,28 @@ function animate(currentTime) {
     });
     ctx.globalCompositeOperation = 'source-over';
 
-    // 1.6秒成型（2倍速）
+    // 1.6秒时，蛋糕汇聚成型
     if (time > 1.6) {
+      state = 'pause'; // 进入停留阶段
+      cakeSpawnedTime = currentTime; // 记录当前时间
+    }
+  } 
+  
+  // 阶段 2：停留 1 秒欣赏蛋糕
+  else if (state === 'pause') {
+    // 保持画布静止，不刷新拖尾背景，只是画一次
+    // （由于之前画布有拖尾，这里只要不覆盖，画面就完全静止）
+    
+    // 判断是否过了 1 秒
+    if (currentTime - cakeSpawnedTime > 1000) {
       state = 'explode';
       time = 0;
       startPopups();
       finishBtn.classList.add('show');
     }
-  } 
-  
-  // 阶段 2：礼花绽放 + 均匀弹窗
+  }
+
+  // 阶段 3：礼花绽放 + 均匀弹窗
   else if (state === 'explode') {
     ctx.fillStyle = 'rgba(10, 22, 40, 0.3)';
     ctx.fillRect(0, 0, W, H);
@@ -420,43 +431,4 @@ function animate(currentTime) {
       if (f.life <= 0) {
         fireworks.splice(index, 1);
       } else {
-        ctx.fillStyle = f.color;
-        ctx.globalAlpha = f.life;
-        ctx.beginPath();
-        ctx.arc(f.x, f.y, 2, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    });
-    ctx.globalAlpha = 1;
-    ctx.globalCompositeOperation = 'source-over';
-
-    // 礼花放1.5秒后直接进大结局
-    if (time > 1.5) { 
-      triggerFinale();
-    }
-  }
-
-  if (state !== 'ended') {
-    requestAnimationFrame(animate);
-  }
-}
-
-/* ================= 7. 触发大结局 ================= */
-function triggerFinale() {
-  state = 'ended';
-  clearTimeout(popupTimer);
-  stage.innerHTML = ''; 
-  finale.classList.add('show');
-}
-
-finishBtn.addEventListener('click', triggerFinale);
-
-/* ================= 8. 启动 ================= */
-window.addEventListener('load', () => {
-  buildCakeTargets();
-  initCakeParticles();
-  requestAnimationFrame(animate);
-});
-</script>
-</body>
-</html>
+        ctx

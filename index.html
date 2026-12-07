@@ -1,577 +1,779 @@
+刚才因为我操作失误，不小心把那 365 句文案给省略成了一句占位符，而且代码有点被截断了。实在抱歉！
+
+这次我**一个字都没省**，把完整的 **365 句祝福**、**3D 粒子系统**、**3D 烟花**、**弹窗**和**星空结局**完美缝合成一个完整文件。
+
+直接全选复制，覆盖你的 `index.html`，保存刷新即可：
+
+```html
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>妈妈，生日快乐</title>
-<style>
-  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
-  html,body { width:100%; height:100%; overflow:hidden; background:#0a1628; font-family:"PingFang SC","Microsoft YaHei",sans-serif; }
-  
-  #canvas { position:absolute; inset:0; width:100%; height:100%; z-index:1; pointer-events:none; }
-  #stage { position:absolute; inset:0; overflow:hidden; z-index:10; pointer-events:none; }
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>妈妈，生日快乐</title>
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+            font-family: 'Inter', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            background: #06060f;
+        }
+        
+        /* 弹窗样式 */
+        #stage { position:absolute; inset:0; overflow:hidden; z-index:10; pointer-events:none; }
+        .wish {
+            position:absolute; min-width:120px; max-width:78vw;
+            padding:14px 34px 14px 16px; border-radius:14px;
+            background:#fff; box-shadow:0 8px 24px rgba(180,120,80,.18);
+            font-size:16px; line-height:1.5; color:#5a3d2b;
+            user-select:none; pointer-events:auto; 
+            animation:pop .25s cubic-bezier(.2,1.4,.5,1) both;
+            border:2px solid #ffe3c8;
+        }
+        @keyframes pop { from{ transform:scale(.3); opacity:0; } to{ opacity:1; } }
+        .wish .close {
+            position:absolute; top:4px; right:6px; width:22px; height:22px; line-height:20px;
+            text-align:center; border-radius:50%; background:#ffd9b8; color:#a86b3c;
+            font-size:14px; font-weight:bold; cursor:pointer;
+        }
 
-  .wish {
-    position:absolute;
-    min-width:120px; max-width:78vw;
-    padding:14px 34px 14px 16px;
-    border-radius:14px;
-    background:#fff;
-    box-shadow:0 8px 24px rgba(180,120,80,.18);
-    font-size:16px; line-height:1.5; color:#5a3d2b;
-    user-select:none;
-    pointer-events:auto; 
-    animation:pop .25s cubic-bezier(.2,1.4,.5,1) both;
-    will-change:transform;
-    border:2px solid #ffe3c8;
-  }
-  @keyframes pop { from{ transform:scale(.3); opacity:0; } to{ opacity:1; } }
-  .wish .close {
-    position:absolute; top:4px; right:6px;
-    width:22px; height:22px; line-height:20px; text-align:center;
-    border-radius:50%; background:#ffd9b8; color:#a86b3c;
-    font-size:14px; font-weight:bold; cursor:pointer;
-  }
+        #finishBtn {
+            position:fixed; bottom:24px; left:50%; transform:translateX(-50%);
+            padding:12px 30px; border-radius:999px; border:none;
+            background:linear-gradient(135deg,#ff9a6c,#e8734a); color:#fff;
+            font-size:16px; font-weight:bold; box-shadow:0 8px 20px rgba(232,115,74,.4);
+            cursor:pointer; z-index:9999; opacity:0; pointer-events:none; transition: opacity 0.4s;
+        }
+        #finishBtn.show { opacity:1; pointer-events:auto; }
 
-  #finishBtn {
-    position:fixed; bottom:24px; left:50%; transform:translateX(-50%);
-    padding:12px 30px; border-radius:999px; border:none;
-    background:linear-gradient(135deg,#ff9a6c,#e8734a); color:#fff;
-    font-size:16px; font-weight:bold; box-shadow:0 8px 20px rgba(232,115,74,.4);
-    cursor:pointer; z-index:9999; opacity:0; pointer-events:none;
-    transition: opacity 0.4s;
-  }
-  #finishBtn.show { opacity:1; pointer-events:auto; }
-  #finishBtn:active { transform:translateX(-50%) scale(.96); }
-
-  /* 👇 终极大结局的星空特效样式 👇 */
-  #finale {
-    position:fixed; inset:0; display:none; align-items:center; justify-content:center;
-    background: #060b19; z-index:10000; text-align:center; overflow:hidden;
-  }
-  #finale.show { display:flex; animation:fadeIn 1.5s both; }
-  @keyframes fadeIn { from{opacity:0} to{opacity:1} }
-
-  /* 星空背景（你可以替换成你自己的星空图链接） */
-  #finale .bg-image {
-    position:absolute; inset:0; 
-    background-image: url('https://images.unsplash.com/photo-1534447677768-be436bb09401?q=80&w=1494&auto=format&fit=crop'); /* 占位星空图 */
-    background-size: cover;
-    background-position: center;
-    opacity: 0.4;
-    z-index: -1;
-  }
-
-  #finale .content { position:relative; z-index:2; transform: translateY(-20px); }
-  
-  #finale .big {
-    font-size:38px; font-weight:900; color:#fff; line-height:1.4; letter-spacing: 2px;
-    text-shadow: 0 0 20px rgba(120,190,255,0.8);
-    animation: float 3s ease-in-out infinite;
-  }
-  #finale .sub { margin-top:24px; font-size:22px; color:#ff9a6c; font-weight:bold; letter-spacing: 3px; text-shadow: 0 0 10px rgba(255,154,108,0.5);}
-  
-  /* 底部小字 happy birthday */
-  #finale .happy-text {
-    position:absolute; bottom: 10%; left: 50%; transform: translateX(-50%);
-    font-family: "Brush Script MT", cursive; font-size: 40px; color: #fff; opacity: 0.8;
-  }
-  
-  @keyframes float {
-    0%, 100% { transform: translateY(0); }
-    50% { transform: translateY(-15px); }
-  }
-</style>
+        #finale {
+            position:fixed; inset:0; display:none; align-items:center; justify-content:center;
+            background: #060b19; z-index:10000; text-align:center; overflow:hidden;
+        }
+        #finale.show { display:flex; animation:fadeIn 1.5s both; }
+        @keyframes fadeIn { from{opacity:0} to{opacity:1} }
+        #finale .bg-image {
+            position:absolute; inset:0; 
+            background-image: url('https://images.unsplash.com/photo-1534447677768-be436bb09401?q=80&w=1494&auto=format&fit=crop');
+            background-size: cover; background-position: center; opacity: 0.4; z-index: -1;
+        }
+        #finale .content { position:relative; z-index:2; transform: translateY(-20px); }
+        #finale .big {
+            font-size:38px; font-weight:900; color:#fff; line-height:1.4; letter-spacing: 2px;
+            text-shadow: 0 0 20px rgba(120,190,255,0.8); animation: float 3s ease-in-out infinite;
+        }
+        #finale .sub { margin-top:24px; font-size:22px; color:#ff9a6c; font-weight:bold; letter-spacing: 3px; }
+        @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-15px); } }
+    </style>
 </head>
 <body>
 
-<audio id="bgm" src="bgm.mp3" preload="auto" loop></audio>
-
-<canvas id="canvas"></canvas>
 <div id="stage"></div>
 <button id="finishBtn">妈妈我错了，看最终祝福</button>
 
-<!-- 👇 终极大结局的 DOM 结构 👇 -->
 <div id="finale">
   <div class="bg-image"></div>
-  <!-- 动态星空、流星雨、光晕会画在这个 Canvas 上 -->
   <canvas id="starsCanvas" style="position:absolute; inset:0; z-index:1;"></canvas>
-  
   <div class="content">
     <div class="big">把星河予你<br>祝你生日快乐</div>
     <div class="sub">—— 你的宝贝小欣欣</div>
   </div>
-  <div class="happy-text">happy birthday</div>
 </div>
 
-<script>
-const WISHES = [
-  "妈妈，生日快乐！","今天你最大！","妈妈，你永远18岁！","多吃点蛋糕，不怕胖！","谢谢你把我养这么好",
-  "妈妈我爱你！","今天不许唠叨我哦","你是全世界最好的妈妈","妈妈，少操点心，多享点福","生日快乐，我的女神！",
-  "你笑起来最好看","妈妈，今天你说了算","愿你天天开心","妈妈，记得多穿点","你做的饭天下第一",
-  "妈妈辛苦啦","今天你是主角","妈妈，别总想着我，想想自己","祝你身体健康","妈妈，你越来越年轻了",
-  "我爱你，比昨天多一点","生日快乐，永远快乐","妈妈，今天别干活了","你是我的第一任女神","麻麻，抱抱！",
-  "愿你被世界温柔以待","妈妈，你是我的骄傲","今天所有祝福都给你","妈妈，笑一个！","365句都说不完我爱你",
-  "妈妈，你今天美翻了","妈妈，愿你所求皆如愿","妈妈，往后余生请多为自己活","妈妈，你值得世上所有好","妈妈，今天只许开心",
-  "妈妈，你是我最坚强的后盾","妈妈，谢谢你从不放弃我","妈妈，你的唠叨我都记着","妈妈，我想你了","妈妈，早点睡别熬夜",
-  "妈妈，天冷加衣","妈妈，别舍不得吃舍不得穿","妈妈，你笑起来像花一样","妈妈，你比蛋糕还甜","妈妈，今天你说了算数",
-  "妈妈，愿你无病无灾","妈妈，愿你天天有好心情","妈妈，你是我人生的光","妈妈，你辛苦啦","妈妈，今天你最美",
-  "妈妈，你永远是我家的大女主","妈妈，生日快乐不止今天","妈妈，你的爱我都懂","妈妈，谢谢你包容我的坏脾气","妈妈，我长大了换我护你",
-  "妈妈，你做的饺子最香","妈妈，你是我第一个偶像","妈妈，愿你被岁月温柔以待","妈妈，你值得被偏爱","妈妈，今天不许操心",
-  "妈妈，你笑起来真好看","妈妈，愿你笑口常开","妈妈，你是我永远的港湾","妈妈，谢谢你给我一个家","妈妈，你最好看了",
-  "妈妈，今天你是公主","妈妈，愿你心想事成","妈妈，你是我最大的福气","妈妈，抱抱你","妈妈，我爱你到永远",
-  "妈妈，愿你每天都睡好觉","妈妈，别太累了","妈妈，你值得一切美好","妈妈，你是我心里的超人","妈妈，谢谢你教我做人",
-  "妈妈，你的手艺没人比","妈妈，愿你事事顺心","妈妈，你是我最想成为的人","妈妈，今天把家务都放下","妈妈，你笑起来真好看",
-  "妈妈，愿你平安喜乐","妈妈，你是我生命的起点","妈妈，谢谢你陪我长大","妈妈，你永远年轻漂亮","妈妈，今天你最大声",
-  "妈妈，愿你被爱包围","妈妈，你是我最暖的被窝","妈妈，你别总为我省钱","妈妈，你也要好好爱自己","妈妈，你是我最亲的人",
-  "妈妈，愿你天天有惊喜","妈妈，你是我心里的宝","妈妈，谢谢你给我勇气","妈妈，你的怀抱最安心","妈妈，今天听你的",
-  "妈妈，愿你笑容常在","妈妈，你是我最坚强的理由","妈妈，你比星星还亮","妈妈，你是我家的太阳","妈妈，谢谢你从不缺席",
-  "妈妈，愿你少生气多开心","妈妈，你是我最想孝顺的人","妈妈，你做的菜有家的味道","妈妈，今天你想吃啥就吃啥","妈妈，你是我最爱的女人",
-  "妈妈，愿你岁岁平安","妈妈，你是我心里的温柔","妈妈，谢谢你为我挡风遮雨","妈妈，你是我最想抱的人","妈妈，今天你只管开心",
-  "妈妈，愿你被世界偏爱","妈妈，你是我最亮的灯","妈妈，你是我最暖的依靠","妈妈，谢谢你一直相信我","妈妈，你是我最好的妈妈",
-  "妈妈，愿你每天都有好心情","妈妈，你是我最想见的人","妈妈，你别总一个人扛","妈妈，你是我最软的牵挂","妈妈，今天你说了算",
-  "妈妈，愿你身体健康","妈妈，你是我最甜的回忆","妈妈，谢谢你给我自由","妈妈，你是我最想守护的人","妈妈，你笑起来像春天",
-  "妈妈，愿你事事如意","妈妈，你是我心里的英雄","妈妈，你是我最亲的港湾","妈妈，谢谢你陪我熬夜","妈妈，你是我最想报答的人",
-  "妈妈，愿你天天开心","妈妈，你是我最暖的家","妈妈，你别总委屈自己","妈妈，你是我最想宠的人","妈妈，今天你最漂亮",
-  "妈妈，愿你被温柔包围","妈妈，你是我最想抱紧的人","妈妈，谢谢你给我底气","妈妈，你是我最想陪的人","妈妈，你是我最爱的妈妈",
-  "妈妈，愿你笑到合不拢嘴","妈妈，你是我最想疼的人","妈妈，你是我最暖的灯","妈妈，谢谢你从不嫌我烦","妈妈，你是我最想孝顺的妈妈",
-  "妈妈，愿你天天有好运","妈妈，你是我最想见的人","妈妈，你别总舍不得","妈妈，你是我最想宠的妈妈","妈妈，今天你最风光",
-  "妈妈，愿你被幸福追着跑","妈妈，你是我最想抱的妈妈","妈妈，谢谢你给我一个家","妈妈，你是我最想陪的妈妈","妈妈，你是我最爱的麻麻",
-  "妈妈，你皮肤也太好了吧","妈妈，你穿这件真好看","妈妈，你站在人群里最亮","妈妈，你拍照比我会摆姿势","妈妈，你唱歌最好听",
-  "妈妈，你笑起来眼睛会发光","妈妈，你比我还会玩","妈妈，你审美一直在线","妈妈，你活得比我还年轻","妈妈，你就是我家的颜值担当",
-  "妈妈，你今天这身绝了","妈妈，你气场两米八","妈妈，你讲话最有道理","妈妈，你做事最靠谱","妈妈，你比我时髦多了",
-  "妈妈，你心态真好","妈妈，你一笑全家都亮了","妈妈，你走路都带风","妈妈，你才是隐藏的段子手","妈妈，你太有梗了",
-  "妈妈，你做的每道菜都能上桌","妈妈，你收拾家一流","妈妈，你记性比我好","妈妈，你手真巧","妈妈，你种的花开得最好",
-  "妈妈，你说话最温柔","妈妈，你生气也好看","妈妈，你跳广场舞最飒","妈妈，你学新东西真快","妈妈，你比我会用手机",
-  "妈妈，你今天发型真好看","妈妈，你眼睛真亮","妈妈，你笑起来没皱纹","妈妈，你气色真好","妈妈，你比同龄人年轻十岁",
-  "妈妈，你穿裙子真美","妈妈，你戴这个真合适","妈妈，你选的颜色真好看","妈妈，你眼光真好","妈妈，你品味没得说",
-  "妈妈，你太会过日子了","妈妈，你太会安排生活了","妈妈，你太会照顾人了","妈妈，你太会哄人开心了","妈妈，你太会做人了",
-  "妈妈，你是我见过最酷的人","妈妈，你是我见过最温柔的人","妈妈，你是我见过最聪明的人","妈妈，你是我见过最勤快的人","妈妈，你是我见过最好看的人",
-  "妈妈，你今天绝对C位","妈妈，你今天闪亮登场","妈妈，你今天自带光环","妈妈，你今天美到犯规","妈妈，你今天状态满分",
-  "妈妈，你笑起来真治愈","妈妈，你说话真让人舒服","妈妈，你做事真让人放心","妈妈，你做人真让人佩服","妈妈，你活着真让人羡慕",
-  "妈妈，你越来越有气质了","妈妈，你越来越会打扮了","妈妈，你越来越开朗了","妈妈，你越来越可爱了","妈妈，你越来越年轻了",
-  "妈妈，你今天超上镜","妈妈，你侧脸真好看","妈妈，你笑起来真甜","妈妈，你声音真好听","妈妈，你手真好看",
-  "妈妈，你比电视剧女主还美","妈妈，你比明星还有范","妈妈，你比网红还会拍","妈妈，你比模特还会摆","妈妈，你比谁都好看",
-  "妈妈，你心态年轻得像我姐","妈妈，你和我站一起像姐妹","妈妈，你比我还会赶潮流","妈妈，你比我还会玩梗","妈妈，你比我还会享受生活",
-  "妈妈，你做的饭我能吃三碗","妈妈，你包的饺子天下第一","妈妈，你炖的汤最香","妈妈，你炒的菜最下饭","妈妈，你做的面最劲道",
-  "妈妈，你笑起来像小孩","妈妈，你闹起来真可爱","妈妈，你撒娇我扛不住","妈妈，你认真起来真帅","妈妈，你放松下来真美",
-  "妈妈，你今天不许谦虚","妈妈，你今天只管美","妈妈，你今天只管开心","妈妈，你今天只管收礼","妈妈，你今天只管享福",
-  "妈妈，你是我家的开心果","妈妈，你是我家的定海神针","妈妈，你是我家的主心骨","妈妈，你是我家的顶梁柱","妈妈，你是我家的太阳",
-  "妈妈，你值得被夸一百句","妈妈，你值得被宠一辈子","妈妈，你值得所有惊喜","妈妈，你值得所有偏爱","妈妈，你值得所有美好",
-  "妈妈，你笑起来真像十八岁","妈妈，你今天美得像幅画","妈妈，你活得真通透","妈妈，你活得真自在","妈妈，你活得真漂亮",
-  "妈妈，你说话真有意思","妈妈，你办事真利索","妈妈，你眼光真毒","妈妈，你手艺真绝","妈妈，你人缘真好",
-  "妈妈，你今天真精神","妈妈，你今天真飒","妈妈，你今天真甜","妈妈，你今天真温柔","妈妈，你今天真可爱",
-  "妈妈，你穿红色真好看","妈妈，你穿白色真干净","妈妈，你穿牛仔裤真年轻","妈妈，你穿大衣真有范","妈妈，你穿什么都好看",
-  "妈妈，你笑起来真暖","妈妈，你说话真暖","妈妈，你做事真暖","妈妈，你做人真暖","妈妈，你本身就是暖的",
-  "妈妈，你比我还会拍照","妈妈，你比我还会聊天","妈妈，你比我还会生活","妈妈，你比我还会照顾人","妈妈，你比我还会疼人",
-  "妈妈，你是我最想夸的人","妈妈，你是我最想宠的人","妈妈，你是我最想学的人","妈妈，你是我最想陪的人","妈妈，你是我最爱的人",
-  "妈妈，你今天的笑容满分","妈妈，你今天的气色满分","妈妈，你今天的穿搭满分","妈妈，你今天的发型满分","妈妈，你今天的整体满分",
-  "妈妈，你说话真让人安心","妈妈，你做事真让人放心","妈妈，你做人真让人佩服","妈妈，你活着真让人羡慕","妈妈，你就是我的榜样",
-  "妈妈，你越来越会生活了","妈妈，你越来越会享受了","妈妈，你越来越会疼自己了","妈妈，你越来越会玩了","妈妈，你越来越会美了",
-  "妈妈，你今天真上相","妈妈，你今天真抢镜","妈妈，你今天真耀眼","妈妈，你今天真出彩","妈妈，你今天真好看",
-  "妈妈，你笑起来真像我","妈妈，你皱眉也好看","妈妈，你发呆也好看","妈妈，你干活也好看","妈妈，你怎样都好看",
-  "妈妈，你是我见过最会做饭的人","妈妈，你是我见过最会收拾的人","妈妈，你是我见过最会过日子的人","妈妈，你是我见过最会疼人的人","妈妈，你是我见过最会笑的人",
-  "妈妈，你今天必须被夸","妈妈，你今天必须被宠","妈妈，你今天必须开心","妈妈，你今天必须美","妈妈，你今天必须幸福",
-  "妈妈，你比我还会打扮","妈妈，你比我还会说话","妈妈，你比我还会来事","妈妈，你比我还会疼人","妈妈，你比我还会过日子",
-  "妈妈，你笑起来真好看，再来一个","妈妈，你穿这件真好看，别脱了","妈妈，你今天真美，多拍几张","妈妈，你今天真开心，继续保持","妈妈，你今天真幸福，我保证",
-  "妈妈，你说话真逗","妈妈，你做事真稳","妈妈，你做人真敞亮","妈妈，你活得真明白","妈妈，你笑得真甜",
-  "妈妈，你是我家的颜值天花板","妈妈，你是我家的气氛担当","妈妈，你是我家的快乐源泉","妈妈，你是我家的定心丸","妈妈，你是我家的宝",
-  "妈妈，你今天真像明星","妈妈，你今天真像公主","妈妈，你今天真像少女","妈妈，你今天真像女神","妈妈，你今天真像你女儿",
-  "妈妈，你越来越会穿了","妈妈，你越来越会说了","妈妈，你越来越会笑了","妈妈，你越来越会玩了","妈妈，你越来越会爱自己了",
-  "妈妈，你今天真好看，我说真的","妈妈，你今天真年轻，我说真的","妈妈，你今天真开心，我说真的","妈妈，你今天真幸福，我说真的","妈妈，我爱你，我说真的",
-  "妈妈，你今天美得我认不出","妈妈，你今天年轻得我羡慕","妈妈，你今天开心得我放心","妈妈，你今天幸福得我满足","妈妈，你今天好得我词穷",
-  "妈妈，你笑起来像阳光","妈妈，你说话像春风","妈妈，你做事像定海神针","妈妈，你做人像一盏灯","妈妈，你活着像一首歌",
-  "妈妈，你今天必须收下这句夸","妈妈，你今天必须收下这束花","妈妈，你今天必须收下这份礼","妈妈，你今天必须收下我的爱","妈妈，你今天必须收下所有祝福",
-  "妈妈，你比蛋糕甜","妈妈，你比鲜花美","妈妈，你比礼物珍贵","妈妈，你比星星亮","妈妈，你比什么都好",
-  "妈妈，你今天真棒","妈妈，你今天真行","妈妈，你今天真牛","妈妈，你今天真飒","妈妈，你今天真绝",
-  "妈妈，你笑起来真好看，别停","妈妈，你说话真好听，多说点","妈妈，你做事真利索，多教教我","妈妈，你做人真通透，多带带我","妈妈，你活得真漂亮，多等等我",
-  "妈妈，你是我最想夸一辈子的人","妈妈，你是我最想宠一辈子的人","妈妈，你是我最想陪一辈子的人","妈妈，你是我最想爱一辈子的人","妈妈，你是我最想孝顺一辈子的人",
-  "妈妈，你今天美，明天更美","妈妈，你今天年轻，明天更年轻","妈妈，你今天开心，明天更开心","妈妈，你今天幸福，明天更幸福","妈妈，你今天好，明天更好",
-  "妈妈，你穿这件像画报","妈妈，你笑起来像广告","妈妈，你说话像主持人","妈妈，你做事像教科书","妈妈，你做人像榜样",
-  "妈妈，你今天真精神，像刚放假","妈妈，你今天真轻松，像没烦恼","妈妈，你今天真自在，像在度假","妈妈，你今天真快乐，像回到十八","妈妈，你今天真幸福，像被全世界宠着",
-  "妈妈，你手真巧，什么都会做","妈妈，你心真细，什么都想到","妈妈，你嘴真甜，谁都夸","妈妈，你人真好，谁都爱","妈妈，你真行，什么都难不倒",
-  "妈妈，你今天这状态，绝了","妈妈，你今天这气色，绝了","妈妈，你今天这笑容，绝了","妈妈，你今天这穿搭，绝了","妈妈，你今天这整个人，绝了",
-  "妈妈，你比我还会享受生活","妈妈，你比我还会安排日子","妈妈，你比我还会哄自己开心","妈妈，你比我还会疼自己","妈妈，你比我还会活",
-  "妈妈，你笑起来真好看，像春天","妈妈，你说话真好听，像唱歌","妈妈，你做事真漂亮，像艺术","妈妈，你做人真敞亮，像阳光","妈妈，你活着真精彩，像电影",
-  "妈妈，你今天真美，我随你","妈妈，你今天真年轻，我随你","妈妈，你今天真开心，我随你","妈妈，你今天真幸福，我随你","妈妈，你今天真好，我随你",
-  "妈妈，你是我见过最会笑的人","妈妈，你是我见过最会说话的人","妈妈，你是我见过最会做人的人","妈妈，你是我见过最会生活的人","妈妈，你是我见过最会爱的人",
-  "妈妈，你今天必须被夸到脸红","妈妈，你今天必须被宠到笑","妈妈，你今天必须开心到飞","妈妈，你今天必须美到爆","妈妈，你今天必须幸福到冒泡",
-  "妈妈，你今天的发型真减龄","妈妈，你今天的妆容真自然","妈妈，你今天的衣服真显白","妈妈，你今天的鞋子真好看","妈妈，你今天的整体真完美",
-  "妈妈，你说话真有意思，我爱听","妈妈，你做事真靠谱，我放心","妈妈，你做人真大气，我佩服","妈妈，你活得真通透，我学习","妈妈，你笑得真好看，我随你",
-  "妈妈，你今天真好看，不许反驳","妈妈，你今天真年轻，不许谦虚","妈妈，你今天真开心，不许低调","妈妈，你今天真幸福，不许否认","妈妈，你今天真好，不许推辞",
-  "妈妈，你是我家的开心果，今天最甜","妈妈，你是我家的太阳，今天最暖","妈妈，你是我家的宝，今天最亮","妈妈，你是我家的定心丸，今天最稳","妈妈，你是我家的主心骨，今天最棒",
-  "妈妈，你笑起来真好看，多笑点","妈妈，你说话真好听，多说点","妈妈，你做事真利索，多做点","妈妈，你做人真敞亮，多带点","妈妈，你活得真漂亮，多享点",
-  "妈妈，你今天真美，我服了","妈妈，你今天真年轻，我服了","妈妈，你今天真开心，我服了","妈妈，你今天真幸福，我服了","妈妈，你今天真好，我服了",
-  "妈妈，你是我最想夸的人，没有之一","妈妈，你是我最想宠的人，没有之一","妈妈，你是我最想陪的人，没有之一","妈妈，你是我最想爱的人，没有之一","妈妈，你是我最爱的人，没有之一",
-  "妈妈，你今天真好看，比昨天还好看","妈妈，你今天真年轻，比昨天还年轻","妈妈，你今天真开心，比昨天还开心","妈妈，你今天真幸福，比昨天还幸福","妈妈，你今天真好，比昨天还好",
-  "妈妈，你说话真暖，像被子","妈妈，你做事真暖，像热水袋","妈妈，你做人真暖，像小太阳","妈妈，你笑得真暖，像春天","妈妈，你本身就是暖的",
-  "妈妈，你今天真精神，像刚睡醒","妈妈，你今天真轻松，像刚放假","妈妈，你今天真自在，像刚旅游回来","妈妈，你今天真快乐，像刚中奖","妈妈，你今天真幸福，像刚被表白",
-  "妈妈，你是我见过最会穿的人","妈妈，你是我见过最会搭的人","妈妈，你是我见过最会选的人","妈妈，你是我见过最会买的人","妈妈，你是我见过最会美的人",
-  "妈妈，你今天真好看，我截图了","妈妈，你今天真年轻，我羡慕了","妈妈，你今天真开心，我放心了","妈妈，你今天真幸福，我满足了","妈妈，你今天真好，我词穷了",
-  "妈妈，你笑起来真好看，像朵花","妈妈，你说话真好听，像首歌","妈妈，你做事真漂亮，像幅画","妈妈，你做人真敞亮，像片天","妈妈，你活着真精彩，像部电影",
-  "妈妈，你今天真美，我骄傲","妈妈，你今天真年轻，我骄傲","妈妈，你今天真开心，我骄傲","妈妈，你今天真幸福，我骄傲","妈妈，你今天真好，我骄傲",
-  "妈妈，你是我最想夸一辈子的人，真的","妈妈，你是我最想宠一辈子的人，真的","妈妈，你是我最想陪一辈子的人，真的","妈妈，你是我最想爱一辈子的人，真的","妈妈，你是我最想孝顺一辈子的人，真的"
-];
-
-const canvas = document.getElementById('canvas');
-const ctx = canvas.getContext('2d');
-const stage = document.getElementById('stage');
-const finishBtn = document.getElementById('finishBtn');
-const finale = document.getElementById('finale');
-const bgm = document.getElementById('bgm'); 
-
-let W, H, DPR;
-let state = 'gather'; 
-let time = 0;
-let cakeSpawnedTime = 0; 
-
-document.body.addEventListener('click', () => {
-  if (bgm.paused && state !== 'ended') {
-    bgm.play().catch(e => console.log("等待用户交互播放音频"));
-  }
-}, { once: true });
-
-function resize() {
-  DPR = Math.min(window.devicePixelRatio || 1, 2);
-  W = window.innerWidth;
-  H = window.innerHeight;
-  canvas.width = W * DPR;
-  canvas.height = H * DPR;
-  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-  
-  // 同步调整星空 Canvas 大小
-  const sc = document.getElementById('starsCanvas');
-  if(sc) {
-    sc.width = W * DPR;
-    sc.height = H * DPR;
-  }
-}
-resize();
-window.addEventListener('resize', () => { resize(); buildCakeTargets(); });
-
-let particles = [];
-let cakeTargets = [];
-
-function buildCakeTargets() {
-  cakeTargets = [];
-  const cx = W / 2;
-  const cy = H / 2 + 40;
-  const scale = Math.min(W, H) / 600; 
-
-  const layers = [
-    { w: 240, h: 50, y: 0 },
-    { w: 180, h: 45, y: -55 },
-    { w: 120, h: 40, y: -105 }
-  ];
-
-  layers.forEach((layer, index) => {
-    const lw = layer.w * scale;
-    const lh = layer.h * scale;
-    const topY = cy + layer.y * scale - lh / 2;
-    const botY = topY + lh;
-
-    for (let i = 0; i < lw * lh / 15; i++) {
-      cakeTargets.push({ x: cx + (Math.random()-0.5)*lw, y: topY + Math.random()*lh, type: 'cake' });
+<script type="importmap">
+    {
+        "imports": {
+            "three": "https://unpkg.com/three@0.128.0/build/three.module.js",
+            "three/addons/": "https://unpkg.com/three@0.128.0/examples/jsm/"
+        }
     }
-    for (let i = 0; i < lw * 12; i++) {
-      const a = Math.random() * Math.PI * 2;
-      const r = Math.sqrt(Math.random());
-      cakeTargets.push({ x: cx + Math.cos(a)*r*lw/2, y: topY + Math.sin(a)*r*(lh*0.2), type: 'cake' });
+</script>
+
+<script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+    import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+    import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+
+    /* ================= 音乐 ================= */
+    const MUSIC_IDS = '2008308259';
+    let bgMusic = null;
+    let musicInitiated = false;
+
+    function initMusic() {
+        const id = MUSIC_IDS.split(',')[0].trim();
+        if (!id) return;
+        bgMusic = new Audio(`https://music.163.com/song/media/outer/url?id=${id}.mp3`);
+        bgMusic.volume = 0.85;
+        bgMusic.loop = true;
+        bgMusic.play().catch(e => console.log("autoplay blocked"));
+    }
+    function resumeMusic() {
+        if (!bgMusic && !musicInitiated) {
+            initMusic();
+            musicInitiated = true;
+        } else if (bgMusic && bgMusic.paused) {
+            bgMusic.play().catch(e => {});
+        }
     }
 
-    const chocCount = Math.floor(lw * 2);
-    for (let i = 0; i < chocCount; i++) {
-       const x = cx + (Math.random()-0.5)*lw;
-       cakeTargets.push({ x: x, y: botY - Math.random()*8*scale, type: 'choc' });
+    /* ================= Three.js 核心 ================= */
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x06060f);
+    scene.fog = new THREE.FogExp2(0x06060f, 0.0022);
+
+    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
+    camera.position.set(3.2, 2.4, 5.2);
+    camera.lookAt(0, 1.2, 0);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.toneMapping = THREE.ReinhardToneMapping;
+    renderer.toneMappingExposure = 1.0;
+    document.body.appendChild(renderer.domElement);
+
+    const renderScene = new RenderPass(scene, camera);
+    const bloomPass = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.7, 0.25, 0.15);
+    bloomPass.threshold = 0.12;
+    bloomPass.strength = 0.7;
+    bloomPass.radius = 0.4;
+    const effectComposer = new EffectComposer(renderer);
+    effectComposer.addPass(renderScene);
+    effectComposer.addPass(bloomPass);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.autoRotate = false;
+    controls.autoRotateSpeed = 1.2;
+    controls.target.set(0, 1.2, 0);
+
+    const ambientLight = new THREE.AmbientLight(0x111122, 0.08);
+    scene.add(ambientLight);
+    const backLight = new THREE.PointLight(0xffaa66, 0.15);
+    backLight.position.set(1.5, 2.5, 2);
+    scene.add(backLight);
+    const fillLight = new THREE.PointLight(0x6688ff, 0.1);
+    fillLight.position.set(-1, 1.8, 2.5);
+    scene.add(fillLight);
+    const topHighlight = new THREE.PointLight(0xaaccff, 0.05);
+    topHighlight.position.set(0, 2.0, 0.3);
+    scene.add(topHighlight);
+
+    /* 背景星空 */
+    const starGeo = new THREE.BufferGeometry();
+    const starPos = [];
+    for (let i = 0; i < 2000; i++) {
+        starPos.push((Math.random() - 0.5) * 200, (Math.random() - 0.5) * 100, (Math.random() - 0.5) * 80 - 40);
+    }
+    starGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(starPos), 3));
+    const stars = new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xaaccff, size: 0.07, transparent: true, opacity: 0.4 }));
+    scene.add(stars);
+
+    /* 外圈流光 */
+    const ringGeo = new THREE.BufferGeometry();
+    const ringPositions = [], ringColors = [];
+    for (let i = 0; i < 1800; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const radius = 1.45 + Math.random() * 0.35;
+        const y = -0.1 + Math.random() * 1.9;
+        ringPositions.push(Math.cos(angle) * radius, y, Math.sin(angle) * radius);
+        const rgb = new THREE.Color().setHSL((angle + Math.random() * 0.5) % 1.0, 0.85, 0.55);
+        ringColors.push(rgb.r, rgb.g, rgb.b);
+    }
+    ringGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(ringPositions), 3));
+    ringGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(ringColors), 3));
+    const ringParticles = new THREE.Points(ringGeo, new THREE.PointsMaterial({ size: 0.03, vertexColors: true, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false }));
+    scene.add(ringParticles);
+
+    /* ================= 粒子系统 ================= */
+    const PARTICLE_COUNT = 9800;
+    let particleSystem = null;
+    let cakePositions = [];
+    let scatterPositions = [];
+    let particleActivated = [];
+    let particleActivationTime = [];
+    let particleSettleDuration = [];
+
+    function generateCakePositions() {
+        const positions = [];
+        const candleR = 0.11;
+
+        function addCylinderPoints(count, yMin, yMax, rMin, rMax) {
+            const pts = [];
+            for (let i = 0; i < count; i++) {
+                const r = rMin + Math.pow(Math.random(), 1.5) * (rMax - rMin);
+                const angle = Math.random() * Math.PI * 2;
+                const y = yMin + Math.random() * (yMax - yMin);
+                pts.push(new THREE.Vector3(Math.cos(angle) * r, y, Math.sin(angle) * r));
+            }
+            return pts;
+        }
+
+        const bottomPts = addCylinderPoints(Math.floor(PARTICLE_COUNT * 0.18), -0.28, 0.18, 0.96, 1.14);
+        const midPts = addCylinderPoints(Math.floor(PARTICLE_COUNT * 0.14), 0.20, 0.60, 0.73, 0.86);
+        const topPts = addCylinderPoints(Math.floor(PARTICLE_COUNT * 0.10), 0.62, 0.96, 0.52, 0.65);
+        
+        const candlePts = [];
+        for (let i = 0; i < Math.floor(PARTICLE_COUNT * 0.08); i++) {
+            const r = candleR * Math.sqrt(Math.random());
+            const angle = Math.random() * Math.PI * 2;
+            candlePts.push(new THREE.Vector3(Math.cos(angle) * r, 0.98 + Math.random() * 0.52, Math.sin(angle) * r));
+        }
+
+        const all = [...bottomPts, ...midPts, ...topPts, ...candlePts];
+        while (all.length < PARTICLE_COUNT) all.push(new THREE.Vector3(0, 0.8, 0));
+        return all.slice(0, PARTICLE_COUNT).map(v => [v.x, v.y, v.z]);
     }
 
-    if (index === 2) {
-      for (let i = 0; i < 25; i++) {
-        const a = Math.random() * Math.PI * 2;
-        const r = Math.sqrt(Math.random());
-        cakeTargets.push({ x: cx + Math.cos(a)*r*lw*0.45, y: topY + Math.sin(a)*r*(lh*0.18) - 3, type: 'strawberry' });
-      }
-      for (let i = 0; i < 20; i++) {
-        const a = Math.random() * Math.PI * 2;
-        const r = Math.sqrt(Math.random());
-        cakeTargets.push({ x: cx + Math.cos(a)*r*lw*0.45, y: topY + Math.sin(a)*r*(lh*0.18) - 3, type: 'blueberry' });
-      }
+    function generateScatterPositions() {
+        const scatters = [];
+        for (let i = 0; i < PARTICLE_COUNT; i++) {
+            const phi = Math.acos(2 * Math.random() - 1);
+            const theta = Math.random() * Math.PI * 2;
+            const r = 1.8 + Math.pow(Math.random(), 0.55) * 3.5;
+            scatters.push([Math.sin(phi) * Math.cos(theta) * r, 0.6 + Math.sin(phi) * Math.sin(theta) * r, Math.cos(phi) * r]);
+        }
+        return scatters;
     }
-  });
 
-  const cX = cx, cBot = cy - 105*scale - 20*scale, cH = 70*scale;
-  for (let i=0; i<cH*8; i++) cakeTargets.push({ x: cX + (Math.random()-0.5)*10*scale, y: cBot - Math.random()*cH, type: 'candle' });
-  for (let i=0; i<80; i++) {
-    const a = Math.random()*Math.PI*2, r = Math.sqrt(Math.random());
-    cakeTargets.push({ x: cX + Math.cos(a)*r*10*scale, y: cBot - cH - 15*scale + Math.sin(a)*r*15*scale, type: 'flame' });
-  }
-}
+    function generateCakeColors(positions) {
+        const colors = [];
+        for (let i = 0; i < positions.length; i++) {
+            const y = positions[i][1];
+            const xAbs = Math.abs(positions[i][0]);
+            let r, g, b;
+            
+            // 淡粉色，压暗数值防止泛白光
+            if (y < -0.2) {
+                r = 0.45; g = 0.25; b = 0.3;
+            } else if (y < 0.2) {
+                r = 0.65; g = 0.35; b = 0.4;
+            } else if (y < 0.65) {
+                r = 0.75; g = 0.45; b = 0.5;
+            } else if (y < 1.0) {
+                r = 0.85; g = 0.55; b = 0.6;
+            } else {
+                r = 0.8; g = 0.3; b = 0.4;
+            }
 
-function initCakeParticles() {
-  particles = [];
-  cakeTargets.forEach(t => {
-    const angle = Math.random() * Math.PI * 2;
-    const dist = Math.random() * Math.max(W, H) + 100;
-    particles.push({
-      x: W/2 + Math.cos(angle)*dist,
-      y: H/2 + Math.sin(angle)*dist,
-      tx: t.x, ty: t.y,
-      vx: 0, vy: 0,
-      type: t.type,
-      size: t.type === 'flame' ? 2.5 : (t.type === 'candle' || t.type === 'strawberry' || t.type === 'blueberry' || t.type === 'choc') ? 2 : 1.8
+            if (y > 1.52 && xAbs < 0.28) {
+                r = 1.0; g = 0.6 + Math.random() * 0.3; b = 0.0;
+            }
+            colors.push(r, g, b);
+        }
+        return colors;
+    }
+
+    function elasticEaseOut(t) {
+        if (t <= 0) return 0;
+        if (t >= 1) return 1;
+        return Math.pow(2, -10 * t) * Math.sin((t - 0.075) * (2 * Math.PI) / 3) + 1;
+    }
+
+    function getScanRingRadius(y) {
+        if (y < 0.18) return 1.16;
+        if (y < 0.20) return 1.16 + (0.88 - 1.16) * ((y - 0.18) / 0.02);
+        if (y < 0.60) return 0.88;
+        if (y < 0.62) return 0.88 + (0.67 - 0.88) * ((y - 0.60) / 0.02);
+        if (y < 0.96) return 0.67;
+        if (y < 0.98) return 0.67 + (0.13 - 0.67) * ((y - 0.96) / 0.02);
+        if (y < 1.50) return 0.13;
+        return 0.07;
+    }
+
+    function initParticleSystem() {
+        cakePositions = generateCakePositions();
+        scatterPositions = generateScatterPositions();
+        const initColors = generateCakeColors(cakePositions);
+
+        const initPosArray = new Float32Array(PARTICLE_COUNT * 3);
+        for (let i = 0; i < PARTICLE_COUNT; i++) {
+            initPosArray[i * 3] = scatterPositions[i][0];
+            initPosArray[i * 3 + 1] = scatterPositions[i][1];
+            initPosArray[i * 3 + 2] = scatterPositions[i][2];
+        }
+
+        particleActivated = new Array(PARTICLE_COUNT).fill(false);
+        particleActivationTime = new Array(PARTICLE_COUNT).fill(0);
+        particleSettleDuration = new Array(PARTICLE_COUNT).fill(0);
+        for (let i = 0; i < PARTICLE_COUNT; i++) {
+            particleSettleDuration[i] = 1.8 + Math.random() * 2.0;
+        }
+
+        const geometry = new THREE.BufferGeometry();
+        geometry.setAttribute('position', new THREE.BufferAttribute(initPosArray, 3));
+        geometry.setAttribute('color', new THREE.BufferAttribute(new Float32Array(initColors), 3));
+        const particleMat = new THREE.PointsMaterial({
+            size: 0.038,
+            vertexColors: true,
+            blending: THREE.AdditiveBlending,
+            transparent: true,
+            depthWrite: false
+        });
+        particleSystem = new THREE.Points(geometry, particleMat);
+        scene.add(particleSystem);
+    }
+
+    let scanRingMain = null, scanRingSecondary = null;
+    let scanRingMainMat = null, scanRingSecondaryMat = null;
+
+    function createScanRings() {
+        const torusGeoMain = new THREE.TorusGeometry(1, 0.025, 20, 120);
+        scanRingMainMat = new THREE.MeshBasicMaterial({ color: 0xffaacc, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
+        scanRingMain = new THREE.Mesh(torusGeoMain, scanRingMainMat);
+        scanRingMain.rotation.x = Math.PI / 2;
+        scene.add(scanRingMain);
+
+        const torusGeoSecondary = new THREE.TorusGeometry(1, 0.018, 16, 100);
+        scanRingSecondaryMat = new THREE.MeshBasicMaterial({ color: 0xff88bb, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
+        scanRingSecondary = new THREE.Mesh(torusGeoSecondary, scanRingSecondaryMat);
+        scanRingSecondary.rotation.x = Math.PI / 2;
+        scene.add(scanRingSecondary);
+    }
+
+    const ANIM_PHASE = { PRE: 'pre', SCANNING: 'scanning', SETTLING: 'settling', DONE: 'done' };
+    let animPhase = ANIM_PHASE.PRE;
+    let animStartTime = null;
+    let animationStarted = false;
+    const SCAN_START_DELAY = 1.8;
+    const SCAN_Y_START = -0.65, SCAN_Y_END = 1.72;
+    const SCAN_DURATION = 5.0;
+    const SCAN_FADE_DURATION = 0.9;
+    let scanProgress = 0;
+    let scanRingFadeOutStart = false, scanRingFadeOutTime = 0;
+
+    let particleSortedIndices = [];
+    let lastActivatedSortedIndex = -1;
+
+    function preSortParticles() {
+        particleSortedIndices = cakePositions.map((pos, i) => ({ idx: i, y: pos[1] }))
+                                           .sort((a, b) => a.y - b.y)
+                                           .map(item => item.idx);
+    }
+
+    function batchActivateParticles(scanY) {
+        const activateThreshold = scanY + 0.06;
+        while (lastActivatedSortedIndex + 1 < particleSortedIndices.length) {
+            const nextIdx = particleSortedIndices[lastActivatedSortedIndex + 1];
+            if (cakePositions[nextIdx][1] <= activateThreshold) {
+                lastActivatedSortedIndex++;
+                if (!particleActivated[nextIdx]) {
+                    particleActivated[nextIdx] = true;
+                    particleActivationTime[nextIdx] = (performance.now() - animStartTime) / 1000;
+                }
+            } else { break; }
+        }
+    }
+
+    function updateParticlePositions(currentTimeSec) {
+        if (!particleSystem) return;
+        const posArray = particleSystem.geometry.attributes.position.array;
+        let anyUpdated = false;
+
+        for (let i = 0; i < PARTICLE_COUNT; i++) {
+            if (!particleActivated[i]) continue;
+            const elapsed = currentTimeSec - particleActivationTime[i];
+            const duration = particleSettleDuration[i];
+            if (elapsed >= duration) {
+                posArray[i * 3] = cakePositions[i][0];
+                posArray[i * 3 + 1] = cakePositions[i][1];
+                posArray[i * 3 + 2] = cakePositions[i][2];
+                continue;
+            }
+            const factor = elasticEaseOut(elapsed / duration);
+            posArray[i * 3] = scatterPositions[i][0] + (cakePositions[i][0] - scatterPositions[i][0]) * factor;
+            posArray[i * 3 + 1] = scatterPositions[i][1] + (cakePositions[i][1] - scatterPositions[i][1]) * factor;
+            posArray[i * 3 + 2] = scatterPositions[i][2] + (cakePositions[i][2] - scatterPositions[i][2]) * factor;
+            anyUpdated = true;
+        }
+        if (anyUpdated) particleSystem.geometry.attributes.position.needsUpdate = true;
+    }
+
+    function allParticlesSettled(currentTimeSec) {
+        for (let i = 0; i < PARTICLE_COUNT; i++) {
+            if (!particleActivated[i] || (currentTimeSec - particleActivationTime[i]) < particleSettleDuration[i]) return false;
+        }
+        return true;
+    }
+
+    /* ================= 3D 粒子烟花系统 ================= */
+    let fwParticles = [];
+    let fwGeo = new THREE.BufferGeometry();
+    let fwMat = new THREE.PointsMaterial({ size: 0.05, vertexColors: true, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: 1 });
+    let fwPoints = new THREE.Points(fwGeo, fwMat);
+    scene.add(fwPoints);
+    const MAX_FW = 2000;
+    let fwPositions = new Float32Array(MAX_FW * 3);
+    let fwColors = new Float32Array(MAX_FW * 3);
+    fwGeo.setAttribute('position', new THREE.BufferAttribute(fwPositions, 3));
+    fwGeo.setAttribute('color', new THREE.BufferAttribute(fwColors, 3));
+
+    function trigger3DFirework() {
+        const colorList = [0xff4d4d, 0xffd700, 0x4d79ff, 0x4dff88, 0xcc4dff, 0xff4da6, 0xffffff];
+        for (let k = 0; k < 3; k++) { 
+            const color = new THREE.Color(colorList[Math.floor(Math.random() * colorList.length)]);
+            const cx = (Math.random() - 0.5) * 4;
+            const cy = 1.5 + Math.random() * 2;
+            const cz = (Math.random() - 0.5) * 4;
+            
+            for (let i = 0; i < 150; i++) {
+                if (fwParticles.length >= MAX_FW) break;
+                const phi = Math.acos(2 * Math.random() - 1);
+                const theta = Math.random() * Math.PI * 2;
+                const speed = Math.random() * 0.08 + 0.02;
+                fwParticles.push({
+                    x: cx, y: cy, z: cz,
+                    vx: Math.sin(phi) * Math.cos(theta) * speed,
+                    vy: Math.sin(phi) * Math.sin(theta) * speed,
+                    vz: Math.cos(phi) * speed,
+                    life: 1.0,
+                    r: color.r, g: color.g, b: color.b
+                });
+            }
+        }
+    }
+
+    function updateFireworks() {
+        let activeCount = 0;
+        for (let i = fwParticles.length - 1; i >= 0; i--) {
+            const p = fwParticles[i];
+            p.x += p.vx; p.y += p.vy; p.z += p.vz;
+            p.vy -= 0.001; 
+            p.life -= 0.015;
+            
+            if (p.life <= 0) {
+                fwParticles.splice(i, 1);
+            } else {
+                fwPositions[activeCount * 3] = p.x;
+                fwPositions[activeCount * 3 + 1] = p.y;
+                fwPositions[activeCount * 3 + 2] = p.z;
+                fwColors[activeCount * 3] = p.r * p.life;
+                fwColors[activeCount * 3 + 1] = p.g * p.life;
+                fwColors[activeCount * 3 + 2] = p.b * p.life;
+                activeCount++;
+            }
+        }
+        fwGeo.setDrawRange(0, activeCount);
+        fwGeo.attributes.position.needsUpdate = true;
+        fwGeo.attributes.color.needsUpdate = true;
+    }
+
+    /* ================= 365句文案与弹窗 ================= */
+    const WISHES = [
+      "妈妈，生日快乐！","今天你最大！","妈妈，你永远18岁！","多吃点蛋糕，不怕胖！","谢谢你把我养这么好",
+      "妈妈我爱你！","今天不许唠叨我哦","你是全世界最好的妈妈","妈妈，少操点心，多享点福","生日快乐，我的女神！",
+      "你笑起来最好看","妈妈，今天你说了算","愿你天天开心","妈妈，记得多穿点","你做的饭天下第一",
+      "妈妈辛苦啦","今天你是主角","妈妈，别总想着我，想想自己","祝你身体健康","妈妈，你越来越年轻了",
+      "我爱你，比昨天多一点","生日快乐，永远快乐","妈妈，今天别干活了","你是我的第一任女神","麻麻，抱抱！",
+      "愿你被世界温柔以待","妈妈，你是我的骄傲","今天所有祝福都给你","妈妈，笑一个！","365句都说不完我爱你",
+      "妈妈，你今天美翻了","妈妈，愿你所求皆如愿","妈妈，往后余生请多为自己活","妈妈，你值得世上所有好","妈妈，今天只许开心",
+      "妈妈，你是我最坚强的后盾","妈妈，谢谢你从不放弃我","妈妈，你的唠叨我都记着","妈妈，我想你了","妈妈，早点睡别熬夜",
+      "妈妈，天冷加衣","妈妈，别舍不得吃舍不得穿","妈妈，你笑起来像花一样","妈妈，你比蛋糕还甜","妈妈，今天你说了算数",
+      "妈妈，愿你无病无灾","妈妈，愿你天天有好心情","妈妈，你是我人生的光","妈妈，你辛苦啦","妈妈，今天你最美",
+      "妈妈，你永远是我家的大女主","妈妈，生日快乐不止今天","妈妈，你的爱我都懂","妈妈，谢谢你包容我的坏脾气","妈妈，我长大了换我护你",
+      "妈妈，你做的饺子最香","妈妈，你是我第一个偶像","妈妈，愿你被岁月温柔以待","妈妈，你值得被偏爱","妈妈，今天不许操心",
+      "妈妈，你笑起来真好看","妈妈，愿你笑口常开","妈妈，你是我永远的港湾","妈妈，谢谢你给我一个家","妈妈，你最好看了",
+      "妈妈，今天你是公主","妈妈，愿你心想事成","妈妈，你是我最大的福气","妈妈，抱抱你","妈妈，我爱你到永远",
+      "妈妈，愿你每天都睡好觉","妈妈，别太累了","妈妈，你值得一切美好","妈妈，你是我心里的超人","妈妈，谢谢你教我做人",
+      "妈妈，你的手艺没人比","妈妈，愿你事事顺心","妈妈，你是我最想成为的人","妈妈，今天把家务都放下","妈妈，你笑起来真好看",
+      "妈妈，愿你平安喜乐","妈妈，你是我生命的起点","妈妈，谢谢你陪我长大","妈妈，你永远年轻漂亮","妈妈，今天你最大声",
+      "妈妈，愿你被爱包围","妈妈，你是我最暖的被窝","妈妈，你别总为我省钱","妈妈，你也要好好爱自己","妈妈，你是我最亲的人",
+      "妈妈，愿你天天有惊喜","妈妈，你是我心里的宝","妈妈，谢谢你给我勇气","妈妈，你的怀抱最安心","妈妈，今天听你的",
+      "妈妈，愿你笑容常在","妈妈，你是我最坚强的理由","妈妈，你比星星还亮","妈妈，你是我家的太阳","妈妈，谢谢你从不缺席",
+      "妈妈，愿你少生气多开心","妈妈，你是我最想孝顺的人","妈妈，你做的菜有家的味道","妈妈，今天你想吃啥就吃啥","妈妈，你是我最爱的女人",
+      "妈妈，愿你岁岁平安","妈妈，你是我心里的温柔","妈妈，谢谢你为我挡风遮雨","妈妈，你是我最想抱的人","妈妈，今天你只管开心",
+      "妈妈，愿你被世界偏爱","妈妈，你是我最亮的灯","妈妈，你是我最暖的依靠","妈妈，谢谢你一直相信我","妈妈，你是我最好的妈妈",
+      "妈妈，愿你每天都有好心情","妈妈，你是我最想见的人","妈妈，你别总一个人扛","妈妈，你是我最软的牵挂","妈妈，今天你说了算",
+      "妈妈，愿你身体健康","妈妈，你是我最甜的回忆","妈妈，谢谢你给我自由","妈妈，你是我最想守护的人","妈妈，你笑起来像春天",
+      "妈妈，愿你事事如意","妈妈，你是我心里的英雄","妈妈，你是我最亲的港湾","妈妈，谢谢你陪我熬夜","妈妈，你是我最想报答的人",
+      "妈妈，愿你天天开心","妈妈，你是我最暖的家","妈妈，你别总委屈自己","妈妈，你是我最想宠的人","妈妈，今天你最漂亮",
+      "妈妈，愿你被温柔包围","妈妈，你是我最想抱紧的人","妈妈，谢谢你给我底气","妈妈，你是我最想陪的人","妈妈，你是我最爱的妈妈",
+      "妈妈，愿你笑到合不拢嘴","妈妈，你是我最想疼的人","妈妈，你是我最暖的灯","妈妈，谢谢你从不嫌我烦","妈妈，你是我最想孝顺的妈妈",
+      "妈妈，愿你天天有好运","妈妈，你是我最想见的人","妈妈，你别总舍不得","妈妈，你是我最想宠的妈妈","妈妈，今天你最风光",
+      "妈妈，愿你被幸福追着跑","妈妈，你是我最想抱的妈妈","妈妈，谢谢你给我一个家","妈妈，你是我最想陪的妈妈","妈妈，你是我最爱的麻麻",
+      "妈妈，你皮肤也太好了吧","妈妈，你穿这件真好看","妈妈，你站在人群里最亮","妈妈，你拍照比我会摆姿势","妈妈，你唱歌最好听",
+      "妈妈，你笑起来眼睛会发光","妈妈，你比我还会玩","妈妈，你审美一直在线","妈妈，你活得比我还年轻","妈妈，你就是我家的颜值担当",
+      "妈妈，你今天这身绝了","妈妈，你气场两米八","妈妈，你讲话最有道理","妈妈，你做事最靠谱","妈妈，你比我时髦多了",
+      "妈妈，你心态真好","妈妈，你一笑全家都亮了","妈妈，你走路都带风","妈妈，你才是隐藏的段子手","妈妈，你太有梗了",
+      "妈妈，你做的每道菜都能上桌","妈妈，你收拾家一流","妈妈，你记性比我好","妈妈，你手真巧","妈妈，你种的花开得最好",
+      "妈妈，你说话最温柔","妈妈，你生气也好看","妈妈，你跳广场舞最飒","妈妈，你学新东西真快","妈妈，你比我会用手机",
+      "妈妈，你今天发型真好看","妈妈，你眼睛真亮","妈妈，你笑起来没皱纹","妈妈，你气色真好","妈妈，你比同龄人年轻十岁",
+      "妈妈，你穿裙子真美","妈妈，你戴这个真合适","妈妈，你选的颜色真好看","妈妈，你眼光真好","妈妈，你品味没得说",
+      "妈妈，你太会过日子了","妈妈，你太会安排生活了","妈妈，你太会照顾人了","妈妈，你太会哄人开心了","妈妈，你太会做人了",
+      "妈妈，你是我见过最酷的人","妈妈，你是我见过最温柔的人","妈妈，你是我见过最聪明的人","妈妈，你是我见过最勤快的人","妈妈，你是我见过最好看的人",
+      "妈妈，你今天绝对C位","妈妈，你今天闪亮登场","妈妈，你今天自带光环","妈妈，你今天美到犯规","妈妈，你今天状态满分",
+      "妈妈，你笑起来真治愈","妈妈，你说话真让人舒服","妈妈，你做事真让人放心","妈妈，你做人真让人佩服","妈妈，你活着真让人羡慕",
+      "妈妈，你越来越有气质了","妈妈，你越来越会打扮了","妈妈，你越来越开朗了","妈妈，你越来越可爱了","妈妈，你越来越年轻了",
+      "妈妈，你今天超上镜","妈妈，你侧脸真好看","妈妈，你笑起来真甜","妈妈，你声音真好听","妈妈，你手真好看",
+      "妈妈，你比电视剧女主还美","妈妈，你比明星还有范","妈妈，你比网红还会拍","妈妈，你比模特还会摆","妈妈，你比谁都好看",
+      "妈妈，你心态年轻得像我姐","妈妈，你和我站一起像姐妹","妈妈，你比我还会赶潮流","妈妈，你比我还会玩梗","妈妈，你比我还会享受生活",
+      "妈妈，你做的饭我能吃三碗","妈妈，你包的饺子天下第一","妈妈，你炖的汤最香","妈妈，你炒的菜最下饭","妈妈，你做的面最劲道",
+      "妈妈，你笑起来像小孩","妈妈，你闹起来真可爱","妈妈，你撒娇我扛不住","妈妈，你认真起来真帅","妈妈，你放松下来真美",
+      "妈妈，你今天不许谦虚","妈妈，你今天只管美","妈妈，你今天只管开心","妈妈，你今天只管收礼","妈妈，你今天只管享福",
+      "妈妈，你是我家的开心果","妈妈，你是我家的定海神针","妈妈，你是我家的主心骨","妈妈，你是我家的顶梁柱","妈妈，你是我家的太阳",
+      "妈妈，你值得被夸一百句","妈妈，你值得被宠一辈子","妈妈，你值得所有惊喜","妈妈，你值得所有偏爱","妈妈，你值得所有美好",
+      "妈妈，你笑起来真像十八岁","妈妈，你今天美得像幅画","妈妈，你活得真通透","妈妈，你活得真自在","妈妈，你活得真漂亮",
+      "妈妈，你说话真有意思","妈妈，你办事真利索","妈妈，你眼光真毒","妈妈，你手艺真绝","妈妈，你人缘真好",
+      "妈妈，你今天真精神","妈妈，你今天真飒","妈妈，你今天真甜","妈妈，你今天真温柔","妈妈，你今天真可爱",
+      "妈妈，你穿红色真好看","妈妈，你穿白色真干净","妈妈，你穿牛仔裤真年轻","妈妈，你穿大衣真有范","妈妈，你穿什么都好看",
+      "妈妈，你笑起来真暖","妈妈，你说话真暖","妈妈，你做事真暖","妈妈，你做人真暖","妈妈，你本身就是暖的",
+      "妈妈，你比我还会拍照","妈妈，你比我还会聊天","妈妈，你比我还会生活","妈妈，你比我还会照顾人","妈妈，你比我还会疼人",
+      "妈妈，你是我最想夸的人","妈妈，你是我最想宠的人","妈妈，你是我最想学的人","妈妈，你是我最想陪的人","妈妈，你是我最爱的人",
+      "妈妈，你今天的笑容满分","妈妈，你今天的气色满分","妈妈，你今天的穿搭满分","妈妈，你今天的发型满分","妈妈，你今天的整体满分",
+      "妈妈，你说话真让人安心","妈妈，你做事真让人放心","妈妈，你做人真让人佩服","妈妈，你活着真让人羡慕","妈妈，你就是我的榜样",
+      "妈妈，你越来越会生活了","妈妈，你越来越会享受了","妈妈，你越来越会疼自己了","妈妈，你越来越会玩了","妈妈，你越来越会美了",
+      "妈妈，你今天真上相","妈妈，你今天真抢镜","妈妈，你今天真耀眼","妈妈，你今天真出彩","妈妈，你今天真好看",
+      "妈妈，你笑起来真像我","妈妈，你皱眉也好看","妈妈，你发呆也好看","妈妈，你干活也好看","妈妈，你怎样都好看",
+      "妈妈，你是我见过最会做饭的人","妈妈，你是我见过最会收拾的人","妈妈，你是我见过最会过日子的人","妈妈，你是我见过最会疼人的人","妈妈，你是我见过最会笑的人",
+      "妈妈，你今天必须被夸","妈妈，你今天必须被宠","妈妈，你今天必须开心","妈妈，你今天必须美","妈妈，你今天必须幸福",
+      "妈妈，你比我还会打扮","妈妈，你比我还会说话","妈妈，你比我还会来事","妈妈，你比我还会疼人","妈妈，你比我还会过日子",
+      "妈妈，你笑起来真好看，再来一个","妈妈，你穿这件真好看，别脱了","妈妈，你今天真美，多拍几张","妈妈，你今天真开心，继续保持","妈妈，你今天真幸福，我保证",
+      "妈妈，你说话真逗","妈妈，你做事真稳","妈妈，你做人真敞亮","妈妈，你活得真明白","妈妈，你笑得真甜",
+      "妈妈，你是我家的颜值天花板","妈妈，你是我家的气氛担当","妈妈，你是我家的快乐源泉","妈妈，你是我家的定心丸","妈妈，你是我家的宝",
+      "妈妈，你今天真像明星","妈妈，你今天真像公主","妈妈，你今天真像少女","妈妈，你今天真像女神","妈妈，你今天真像你女儿",
+      "妈妈，你越来越会穿了","妈妈，你越来越会说了","妈妈，你越来越会笑了","妈妈，你越来越会玩了","妈妈，你越来越会爱自己了",
+      "妈妈，你今天真好看，我说真的","妈妈，你今天真年轻，我说真的","妈妈，你今天真开心，我说真的","妈妈，你今天真幸福，我说真的","妈妈，我爱你，我说真的",
+      "妈妈，你今天美得我认不出","妈妈，你今天年轻得我羡慕","妈妈，你今天开心得我放心","妈妈，你今天幸福得我满足","妈妈，你今天好得我词穷",
+      "妈妈，你笑起来像阳光","妈妈，你说话像春风","妈妈，你做事像定海神针","妈妈，你做人像一盏灯","妈妈，你活着像一首歌",
+      "妈妈，你今天必须收下这句夸","妈妈，你今天必须收下这束花","妈妈，你今天必须收下这份礼","妈妈，你今天必须收下我的爱","妈妈，你今天必须收下所有祝福",
+      "妈妈，你比蛋糕甜","妈妈，你比鲜花美","妈妈，你比礼物珍贵","妈妈，你比星星亮","妈妈，你比什么都好",
+      "妈妈，你今天真棒","妈妈，你今天真行","妈妈，你今天真牛","妈妈，你今天真飒","妈妈，你今天真绝",
+      "妈妈，你笑起来真好看，别停","妈妈，你说话真好听，多说点","妈妈，你做事真利索，多教教我","妈妈，你做人真通透，多带带我","妈妈，你活得真漂亮，多等等我",
+      "妈妈，你是我最想夸一辈子的人","妈妈，你是我最想宠一辈子的人","妈妈，你是我最想陪一辈子的人","妈妈，你是我最想爱一辈子的人","妈妈，你是我最想孝顺一辈子的人",
+      "妈妈，你今天美，明天更美","妈妈，你今天年轻，明天更年轻","妈妈，你今天开心，明天更开心","妈妈，你今天幸福，明天更幸福","妈妈，你今天好，明天更好",
+      "妈妈，你穿这件像画报","妈妈，你笑起来像广告","妈妈，你说话像主持人","妈妈，你做事像教科书","妈妈，你做人像榜样",
+      "妈妈，你今天真精神，像刚放假","妈妈，你今天真轻松，像没烦恼","妈妈，你今天真自在，像在度假","妈妈，你今天真快乐，像回到十八","妈妈，你今天真幸福，像被全世界宠着",
+      "妈妈，你手真巧，什么都会做","妈妈，你心真细，什么都想到","妈妈，你嘴真甜，谁都夸","妈妈，你人真好，谁都爱","妈妈，你真行，什么都难不倒",
+      "妈妈，你今天这状态，绝了","妈妈，你今天这气色，绝了","妈妈，你今天这笑容，绝了","妈妈，你今天这穿搭，绝了","妈妈，你今天这整个人，绝了",
+      "妈妈，你比我还会享受生活","妈妈，你比我还会安排日子","妈妈，你比我还会哄自己开心","妈妈，你比我还会疼自己","妈妈，你比我还会活",
+      "妈妈，你笑起来真好看，像春天","妈妈，你说话真好听，像唱歌","妈妈，你做事真漂亮，像艺术","妈妈，你做人真敞亮，像阳光","妈妈，你活着真精彩，像电影",
+      "妈妈，你今天真美，我随你","妈妈，你今天真年轻，我随你","妈妈，你今天真开心，我随你","妈妈，你今天真幸福，我随你","妈妈，你今天真好，我随你",
+      "妈妈，你是我见过最会笑的人","妈妈，你是我见过最会说话的人","妈妈，你是我见过最会做人的人","妈妈，你是我见过最会生活的人","妈妈，你是我见过最会爱的人",
+      "妈妈，你今天必须被夸到脸红","妈妈，你今天必须被宠到笑","妈妈，你今天必须开心到飞","妈妈，你今天必须美到爆","妈妈，你今天必须幸福到冒泡",
+      "妈妈，你今天的发型真减龄","妈妈，你今天的妆容真自然","妈妈，你今天的衣服真显白","妈妈，你今天的鞋子真好看","妈妈，你今天的整体真完美",
+      "妈妈，你说话真有意思，我爱听","妈妈，你做事真靠谱，我放心","妈妈，你做人真大气，我佩服","妈妈，你活得真通透，我学习","妈妈，你笑得真好看，我随你",
+      "妈妈，你今天真好看，不许反驳","妈妈，你今天真年轻，不许谦虚","妈妈，你今天真开心，不许低调","妈妈，你今天真幸福，不许否认","妈妈，你今天真好，不许推辞",
+      "妈妈，你是我家的开心果，今天最甜","妈妈，你是我家的太阳，今天最暖","妈妈，你是我家的宝，今天最亮","妈妈，你是我家的定心丸，今天最稳","妈妈，你是我家的主心骨，今天最棒",
+      "妈妈，你笑起来真好看，多笑点","妈妈，你说话真好听，多说点","妈妈，你做事真利索，多做点","妈妈，你做人真敞亮，多带点","妈妈，你活得真漂亮，多享点",
+      "妈妈，你今天真美，我服了","妈妈，你今天真年轻，我服了","妈妈，你今天真开心，我服了","妈妈，你今天真幸福，我服了","妈妈，你今天真好，我服了",
+      "妈妈，你是我最想夸的人，没有之一","妈妈，你是我最想宠的人，没有之一","妈妈，你是我最想陪的人，没有之一","妈妈，你是我最想爱的人，没有之一","妈妈，你是我最爱的人，没有之一",
+      "妈妈，你今天真好看，比昨天还好看","妈妈，你今天真年轻，比昨天还年轻","妈妈，你今天真开心，比昨天还开心","妈妈，你今天真幸福，比昨天还幸福","妈妈，你今天真好，比昨天还好",
+      "妈妈，你说话真暖，像被子","妈妈，你做事真暖，像热水袋","妈妈，你做人真暖，像小太阳","妈妈，你笑得真暖，像春天","妈妈，你本身就是暖的",
+      "妈妈，你今天真精神，像刚睡醒","妈妈，你今天真轻松，像刚放假","妈妈，你今天真自在，像刚旅游回来","妈妈，你今天真快乐，像刚中奖","妈妈，你今天真幸福，像刚被表白",
+      "妈妈，你是我见过最会穿的人","妈妈，你是我见过最会搭的人","妈妈，你是我见过最会选的人","妈妈，你是我见过最会买的人","妈妈，你是我见过最会美的人",
+      "妈妈，你今天真好看，我截图了","妈妈，你今天真年轻，我羡慕了","妈妈，你今天真开心，我放心了","妈妈，你今天真幸福，我满足了","妈妈，你今天真好，我词穷了",
+      "妈妈，你笑起来真好看，像朵花","妈妈，你说话真好听，像首歌","妈妈，你做事真漂亮，像幅画","妈妈，你做人真敞亮，像片天","妈妈，你活着真精彩，像部电影",
+      "妈妈，你今天真美，我骄傲","妈妈，你今天真年轻，我骄傲","妈妈，你今天真开心，我骄傲","妈妈，你今天真幸福，我骄傲","妈妈，你今天真好，我骄傲",
+      "妈妈，你是我最想夸一辈子的人，真的","妈妈，你是我最想宠一辈子的人，真的","妈妈，你是我最想陪一辈子的人，真的","妈妈，你是我最想爱一辈子的人，真的","妈妈，你是我最想孝顺一辈子的人，真的"
+    ];
+
+    function triggerPopups() {
+        const stage = document.getElementById('stage');
+        let count = 0;
+        const spawn = () => {
+            if (count > 150) return;
+            const el = document.createElement('div');
+            el.className = 'wish';
+            el.textContent = WISHES[count % WISHES.length];
+            count++;
+            const close = document.createElement('span');
+            close.className = 'close'; close.textContent = '×';
+            el.appendChild(close);
+            
+            el.style.left = Math.random() * (window.innerWidth - 150) + 'px';
+            el.style.top = Math.random() * (window.innerHeight - 80) + 'px';
+            el.style.transform = `scale(${Math.random() * 0.4 + 0.8}) rotate(${Math.random() * 30 - 15}deg)`;
+            el.style.zIndex = count;
+            
+            stage.appendChild(el);
+            close.onclick = (e) => { e.stopPropagation(); el.remove(); };
+            setTimeout(spawn, Math.random() * 80 + 40);
+        };
+        spawn();
+        document.getElementById('finishBtn').classList.add('show');
+    }
+
+    /* ================= 主渲染循环 ================= */
+    let bgTime = 0;
+    let fireworkTimer = 0;
+
+    function animateBackground() {
+        bgTime += 0.012;
+        stars.rotation.y = bgTime * 0.03;
+        ringParticles.rotation.y += 0.003;
+        ringParticles.rotation.x = Math.sin(bgTime * 0.5) * 0.1;
+    }
+
+    function startAnimation() {
+        if (animationStarted) return;
+        animationStarted = true;
+        animStartTime = performance.now();
+        resumeMusic();
+        lastActivatedSortedIndex = -1;
+        for (let i = 0; i < PARTICLE_COUNT; i++) particleActivated[i] = false;
+        
+        animPhase = ANIM_PHASE.PRE;
+        scanRingMain.visible = false; scanRingSecondary.visible = false;
+        ambientLight.intensity = 0.08; backLight.intensity = 0.15;
+        fillLight.intensity = 0.1; topHighlight.intensity = 0.05;
+        bloomPass.strength = 0.7;
+        controls.autoRotate = false;
+    }
+
+    window.addEventListener('click', startAnimation);
+    window.addEventListener('touchstart', startAnimation);
+
+    initParticleSystem();
+    preSortParticles();
+    createScanRings();
+
+    function renderLoop(timestamp) {
+        requestAnimationFrame(renderLoop);
+        if (!animationStarted) { animateBackground(); effectComposer.render(); return; }
+
+        const currentTimeSec = (timestamp - animStartTime) / 1000;
+
+        if (animPhase === ANIM_PHASE.PRE) {
+            const preProgress = Math.min(currentTimeSec / SCAN_START_DELAY, 1.0);
+            const easeIn = 1 - Math.pow(1 - preProgress, 3);
+            ambientLight.intensity = 0.08 + 0.42 * easeIn;
+            if (preProgress > 0.4) {
+                const ringFadeIn = (preProgress - 0.4) / 0.6;
+                scanRingMain.visible = true; scanRingSecondary.visible = true;
+                scanRingMainMat.opacity = 0.85 * ringFadeIn; scanRingSecondaryMat.opacity = 0.55 * ringFadeIn;
+                scanRingMain.position.y = SCAN_Y_START; scanRingSecondary.position.y = SCAN_Y_START - 0.06;
+            }
+            if (particleSystem) particleSystem.rotation.y += 0.0015;
+            if (currentTimeSec >= SCAN_START_DELAY) {
+                animPhase = ANIM_PHASE.SCANNING;
+                lastActivatedSortedIndex = -1;
+                batchActivateParticles(SCAN_Y_START);
+            }
+        } else if (animPhase === ANIM_PHASE.SCANNING) {
+            const scanElapsed = currentTimeSec - SCAN_START_DELAY;
+            scanProgress = Math.min(scanElapsed / SCAN_DURATION, 1.0);
+            const scanY = SCAN_Y_START + scanProgress * (SCAN_Y_END - SCAN_Y_START);
+            scanRingMain.position.y = scanY; scanRingSecondary.position.y = scanY - 0.07;
+            
+            const mainRadius = getScanRingRadius(scanY);
+            scanRingMain.scale.set(mainRadius, mainRadius, mainRadius);
+            scanRingSecondary.scale.set(mainRadius * 1.06, mainRadius * 1.06, mainRadius * 1.06);
+
+            batchActivateParticles(scanY);
+            updateParticlePositions(currentTimeSec);
+            if (particleSystem) particleSystem.rotation.y += 0.0012;
+            
+            if (scanProgress >= 1.0) {
+                animPhase = ANIM_PHASE.SETTLING;
+                scanRingFadeOutStart = true; scanRingFadeOutTime = currentTimeSec;
+                for (let i = 0; i < PARTICLE_COUNT; i++) {
+                    if (!particleActivated[i]) { particleActivated[i] = true; particleActivationTime[i] = currentTimeSec; }
+                }
+            }
+        } else if (animPhase === ANIM_PHASE.SETTLING) {
+            const fadeElapsed = currentTimeSec - scanRingFadeOutTime;
+            const fadeProgress = Math.min(fadeElapsed / SCAN_FADE_DURATION, 1.0);
+            if (scanRingFadeOutStart) {
+                scanRingMainMat.opacity = 0.85 * (1 - fadeProgress);
+                scanRingSecondaryMat.opacity = 0.55 * (1 - fadeProgress);
+            }
+            updateParticlePositions(currentTimeSec);
+            if (particleSystem) particleSystem.rotation.y *= 0.995;
+
+            if (allParticlesSettled(currentTimeSec) && fadeProgress >= 0.75) {
+                animPhase = ANIM_PHASE.DONE;
+                scanRingMain.visible = false; scanRingSecondary.visible = false;
+                controls.autoRotate = true;
+                bloomPass.strength = 0.7; 
+                triggerPopups(); 
+            }
+        } else if (animPhase === ANIM_PHASE.DONE) {
+            updateParticlePositions(currentTimeSec);
+            updateFireworks();
+            
+            fireworkTimer += 0.016;
+            if (fireworkTimer > 0.4) { 
+                trigger3DFirework();
+                fireworkTimer = 0;
+            }
+        }
+
+        if (animPhase !== ANIM_PHASE.PRE) {
+            backLight.intensity = 0.5 + Math.sin(bgTime * 0.8) * 0.15;
+        }
+
+        controls.update();
+        animateBackground();
+        effectComposer.render();
+    }
+    requestAnimationFrame(renderLoop);
+
+    /* ================= 大结局星空 ================= */
+    let starsCtx, starsArray = [], meteors = [], orbs = [];
+    let starsAnimId;
+
+    function initStarsCanvas() {
+        const sc = document.getElementById('starsCanvas');
+        starsCtx = sc.getContext('2d');
+        sc.width = window.innerWidth * window.devicePixelRatio;
+        sc.height = window.innerHeight * window.devicePixelRatio;
+        starsCtx.scale(window.devicePixelRatio, window.devicePixelRatio);
+
+        for(let i=0; i<100; i++) starsArray.push({ x: Math.random()*window.innerWidth, y: Math.random()*window.innerHeight, r: Math.random()*1.5, alpha: Math.random(), speed: Math.random()*0.02+0.01 });
+        for(let i=0; i<15; i++) orbs.push({ x: Math.random()*window.innerWidth, y: Math.random()*window.innerHeight, r: Math.random()*30+20, color: ['rgba(120,190,255,0.1)', 'rgba(255,150,200,0.1)', 'rgba(255,215,0,0.1)'][Math.floor(Math.random()*3)], vx: (Math.random()-0.5)*0.5, vy: (Math.random()-0.5)*0.5 });
+        drawStars();
+    }
+
+    function drawStars() {
+        if(!document.getElementById('finale').classList.contains('show')) return;
+        starsCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+
+        orbs.forEach(o => {
+            o.x += o.vx; o.y += o.vy;
+            if(o.x < -50) o.x = window.innerWidth+50; if(o.x > window.innerWidth+50) o.x = -50;
+            if(o.y < -50) o.y = window.innerHeight+50; if(o.y > window.innerHeight+50) o.y = -50;
+            starsCtx.fillStyle = o.color; starsCtx.beginPath(); starsCtx.arc(o.x, o.y, o.r, 0, Math.PI*2); starsCtx.fill();
+        });
+
+        starsCtx.fillStyle = '#fff';
+        starsArray.forEach(s => {
+            s.alpha += s.speed;
+            if(s.alpha > 1 || s.alpha < 0) s.speed *= -1;
+            starsCtx.globalAlpha = Math.abs(s.alpha);
+            starsCtx.beginPath(); starsCtx.arc(s.x, s.y, s.r, 0, Math.PI*2); starsCtx.fill();
+        });
+        starsCtx.globalAlpha = 1;
+
+        if(Math.random() < 0.05) meteors.push({ x: Math.random()*window.innerWidth, y: -50, len: Math.random()*150+100, speed: Math.random()*10+10, alpha: 1 });
+        meteors.forEach((m, i) => {
+            m.x += m.speed; m.y += m.speed; m.alpha -= 0.01;
+            if(m.alpha <= 0 || m.x > window.innerWidth || m.y > window.innerHeight) meteors.splice(i,1);
+            else {
+                let grad = starsCtx.createLinearGradient(m.x, m.y, m.x - m.len, m.y - m.len);
+                grad.addColorStop(0, `rgba(255,255,255,${m.alpha})`); grad.addColorStop(1, 'rgba(255,255,255,0)');
+                starsCtx.strokeStyle = grad; starsCtx.lineWidth = 2;
+                starsCtx.beginPath(); starsCtx.moveTo(m.x, m.y); starsCtx.lineTo(m.x - m.len, m.y - m.len); starsCtx.stroke();
+            }
+        });
+        starsAnimId = requestAnimationFrame(drawStars);
+    }
+
+    document.getElementById('finishBtn').addEventListener('click', () => {
+        document.getElementById('finale').classList.add('show');
+        initStarsCanvas();
     });
-  });
-}
 
-let fireworks = [];
-
-function spawnFirework() {
-  const colorList = ['#ff4d4d', '#ffd700', '#4d79ff', '#4dff88', '#cc4dff', '#ff4da6', '#ffffff'];
-  const color = colorList[Math.floor(Math.random()*colorList.length)];
-  const x = Math.random() * W;
-  const y = Math.random() * H * 0.6 + H * 0.2;
-
-  for (let i = 0; i < 60; i++) {
-    const angle = Math.random() * Math.PI * 2;
-    const speed = Math.random() * 7 + 2;
-    fireworks.push({ x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, life: 1, color });
-  }
-}
-
-let popupTimer = null;
-let count = 0;
-
-function startPopups() {
-  for(let i=0; i<20; i++) { spawnWish(); }
-  const loop = () => {
-    if (state === 'ended' || count > 300) return; 
-    spawnWish();
-    popupTimer = setTimeout(loop, Math.random() * 80 + 40); 
-  };
-  loop();
-}
-
-function spawnWish() {
-  if (state === 'ended' || count >= 365) return;
-
-  const el = document.createElement('div');
-  el.className = 'wish';
-  el.textContent = WISHES[count % WISHES.length];
-  count++;
-
-  const close = document.createElement('span');
-  close.className = 'close';
-  close.textContent = '×';
-  el.appendChild(close);
-
-  const vw = window.innerWidth;
-  const vh = window.innerHeight;
-
-  let left = Math.random() * (vw - 150);
-  let top = Math.random() * (vh - 80);
-  const randomScale = Math.random() * 0.4 + 0.8;
-  const randomRotate = Math.random() * 30 - 15; 
-
-  el.style.left = left + 'px';
-  el.style.top = top + 'px';
-  el.style.transform = `scale(${randomScale}) rotate(${randomRotate}deg)`;
-  el.style.zIndex = 10 + count; 
-
-  stage.appendChild(el);
-
-  close.addEventListener('click', (e) => {
-    e.stopPropagation();
-    el.remove();
-  });
-}
-
-let lastTime = performance.now();
-
-function animate(currentTime) {
-  const dt = (currentTime - lastTime) / 1000;
-  lastTime = currentTime;
-  time += dt;
-
-  if (state === 'gather') {
-    ctx.fillStyle = 'rgba(10, 22, 40, 0.2)'; 
-    ctx.fillRect(0, 0, W, H);
-    
-    ctx.globalCompositeOperation = 'source-over';
-    
-    particles.forEach(p => {
-      const dx = p.tx - p.x;
-      const dy = p.ty - p.y;
-      p.vx += dx * 0.025; 
-      p.vy += dy * 0.025;
-      p.vx *= 0.86;
-      p.vy *= 0.86;
-      p.x += p.vx;
-      p.y += p.vy;
-
-      let color;
-      if (p.type === 'flame') color = `rgba(255, 215, 0, 0.9)`; 
-      else if (p.type === 'candle') color = `rgba(255, 105, 180, 1)`; 
-      else if (p.type === 'strawberry') color = `rgba(255, 100, 150, 1)`; 
-      else if (p.type === 'blueberry') color = `rgba(65, 105, 225, 1)`; 
-      else if (p.type === 'choc') color = `rgba(139, 69, 19, 1)`; 
-      else color = `rgba(120, 190, 255, 0.7)`; 
-
-      ctx.fillStyle = color;
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-      ctx.fill();
+    window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        effectComposer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setSize(window.innerWidth, window.innerHeight);
     });
 
-    if (time > 1.6) {
-      state = 'pause'; 
-      cakeSpawnedTime = currentTime; 
-    }
-  } 
-  else if (state === 'pause') {
-    if (currentTime - cakeSpawnedTime > 1000) {
-      state = 'explode';
-      time = 0;
-      startPopups();
-      finishBtn.classList.add('show');
-    }
-  }
-  else if (state === 'explode') {
-    ctx.fillStyle = 'rgba(10, 22, 40, 0.3)';
-    ctx.fillRect(0, 0, W, H);
-
-    if (time > 0.3) { 
-      spawnFirework();
-      time = 0; 
-    }
-
-    ctx.globalCompositeOperation = 'lighter';
-    fireworks.forEach((f, index) => {
-      f.x += f.vx;
-      f.y += f.vy;
-      f.vy += 0.05;
-      f.vx *= 0.98;
-      f.vy *= 0.98;
-      f.life -= 0.015;
-      if (f.life <= 0) {
-        fireworks.splice(index, 1);
-      } else {
-        ctx.fillStyle = f.color;
-        ctx.globalAlpha = f.life;
-        ctx.beginPath();
-        ctx.arc(f.x, f.y, 2, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    });
-    ctx.globalAlpha = 1;
-    ctx.globalCompositeOperation = 'source-over';
-  }
-
-  if (state !== 'ended') {
-    requestAnimationFrame(animate);
-  }
-}
-
-/* 👇 星空大结局动态特效 👇 */
-let starsCtx, starsArray = [], meteors = [], orbs = [];
-let starsAnimId;
-
-function initStarsCanvas() {
-  const sc = document.getElementById('starsCanvas');
-  starsCtx = sc.getContext('2d');
-  sc.width = W * DPR;
-  sc.height = H * DPR;
-  starsCtx.setTransform(DPR, 0, 0, DPR, 0, 0);
-
-  starsArray = []; meteors = []; orbs = [];
-
-  // 1. 生成闪烁小星星
-  for(let i=0; i<100; i++) {
-    starsArray.push({ x: Math.random()*W, y: Math.random()*H, r: Math.random()*1.5, alpha: Math.random(), speed: Math.random()*0.02+0.01 });
-  }
-  // 2. 生成大光圈 (散景)
-  for(let i=0; i<15; i++) {
-    orbs.push({ 
-      x: Math.random()*W, y: Math.random()*H, 
-      r: Math.random()*30+20, 
-      color: ['rgba(120,190,255,0.1)', 'rgba(255,150,200,0.1)', 'rgba(255,215,0,0.1)', 'rgba(100,255,200,0.1)'][Math.floor(Math.random()*4)],
-      vx: (Math.random()-0.5)*0.5, vy: (Math.random()-0.5)*0.5
-    });
-  }
-  
-  drawStars();
-}
-
-function drawStars() {
-  if(state !== 'ended') return;
-  starsCtx.clearRect(0, 0, W, H);
-
-  // 画大光圈
-  orbs.forEach(o => {
-    o.x += o.vx; o.y += o.vy;
-    if(o.x < -50) o.x = W+50; if(o.x > W+50) o.x = -50;
-    if(o.y < -50) o.y = H+50; if(o.y > H+50) o.y = -50;
-    starsCtx.fillStyle = o.color;
-    starsCtx.beginPath();
-    starsCtx.arc(o.x, o.y, o.r, 0, Math.PI*2);
-    starsCtx.fill();
-  });
-
-  // 画闪烁星星
-  starsCtx.fillStyle = '#fff';
-  starsArray.forEach(s => {
-    s.alpha += s.speed;
-    if(s.alpha > 1 || s.alpha < 0) s.speed *= -1;
-    starsCtx.globalAlpha = Math.abs(s.alpha);
-    starsCtx.beginPath();
-    starsCtx.arc(s.x, s.y, s.r, 0, Math.PI*2);
-    starsCtx.fill();
-  });
-  starsCtx.globalAlpha = 1;
-
-  // 随机生成流星
-  if(Math.random() < 0.05) {
-    meteors.push({ x: Math.random()*W, y: -50, len: Math.random()*150+100, speed: Math.random()*10+10, alpha: 1 });
-  }
-
-  // 画流星
-  meteors.forEach((m, i) => {
-    m.x += m.speed; m.y += m.speed;
-    m.alpha -= 0.01;
-    if(m.alpha <= 0 || m.x > W || m.y > H) {
-      meteors.splice(i,1);
-    } else {
-      let grad = starsCtx.createLinearGradient(m.x, m.y, m.x - m.len, m.y - m.len);
-      grad.addColorStop(0, `rgba(255,255,255,${m.alpha})`);
-      grad.addColorStop(1, 'rgba(255,255,255,0)');
-      starsCtx.strokeStyle = grad;
-      starsCtx.lineWidth = 2;
-      starsCtx.beginPath();
-      starsCtx.moveTo(m.x, m.y);
-      starsCtx.lineTo(m.x - m.len, m.y - m.len);
-      starsCtx.stroke();
-    }
-  });
-
-  starsAnimId = requestAnimationFrame(drawStars);
-}
-
-function triggerFinale() {
-  state = 'ended';
-  clearTimeout(popupTimer);
-  stage.innerHTML = ''; 
-  finale.classList.add('show');
-  
-  // 启动星空动画
-  initStarsCanvas();
-}
-
-finishBtn.addEventListener('click', triggerFinale);
-
-window.addEventListener('load', () => {
-  buildCakeTargets();
-  initCakeParticles();
-  requestAnimationFrame(animate);
-});
 </script>
 </body>
 </html>
+```

@@ -1,8 +1,8 @@
-刚才因为我操作失误，不小心把那 365 句文案给省略成了一句占位符，而且代码有点被截断了。实在抱歉！
+没问题！直接把弹窗的白色背景和整体透明度调成 70%，这样既有弹窗覆盖的层次感，又能透出背后 3D 粒子烟花的光效。
 
-这次我**一个字都没省**，把完整的 **365 句祝福**、**3D 粒子系统**、**3D 烟花**、**弹窗**和**星空结局**完美缝合成一个完整文件。
+你只需要找到最上面的 `<style>` 里的 `.wish` 样式，但我为了让你省事，**直接全选替换整个文件**就行了。
 
-直接全选复制，覆盖你的 `index.html`，保存刷新即可：
+（代码中我已经把 `background:#fff;` 改成了 `background:rgba(255, 255, 255, 0.7);`，并加上了 `backdrop-filter: blur(2px);`，让透出来的背景更柔和好看。）
 
 ```html
 <!DOCTYPE html>
@@ -19,21 +19,24 @@
             background: #06060f;
         }
         
-        /* 弹窗样式 */
+        /* 弹窗样式：透明度 70% */
         #stage { position:absolute; inset:0; overflow:hidden; z-index:10; pointer-events:none; }
         .wish {
             position:absolute; min-width:120px; max-width:78vw;
             padding:14px 34px 14px 16px; border-radius:14px;
-            background:#fff; box-shadow:0 8px 24px rgba(180,120,80,.18);
+            background:rgba(255, 255, 255, 0.7); /* 这里是70%透明度 */
+            backdrop-filter: blur(2px); /* 磨砂玻璃效果，透出背后的烟花 */
+            -webkit-backdrop-filter: blur(2px);
+            box-shadow:0 8px 24px rgba(180,120,80,.18);
             font-size:16px; line-height:1.5; color:#5a3d2b;
             user-select:none; pointer-events:auto; 
             animation:pop .25s cubic-bezier(.2,1.4,.5,1) both;
-            border:2px solid #ffe3c8;
+            border:2px solid rgba(255, 227, 200, 0.8);
         }
         @keyframes pop { from{ transform:scale(.3); opacity:0; } to{ opacity:1; } }
         .wish .close {
             position:absolute; top:4px; right:6px; width:22px; height:22px; line-height:20px;
-            text-align:center; border-radius:50%; background:#ffd9b8; color:#a86b3c;
+            text-align:center; border-radius:50%; background:rgba(255, 217, 184, 0.8); color:#a86b3c;
             font-size:14px; font-weight:bold; cursor:pointer;
         }
 
@@ -75,7 +78,7 @@
   <div class="bg-image"></div>
   <canvas id="starsCanvas" style="position:absolute; inset:0; z-index:1;"></canvas>
   <div class="content">
-    <div class="big">把星河予你<br>祝你生日快乐</div>
+    <div class="big">妈妈<br>生日快乐！！！</div>
     <div class="sub">—— 你的宝贝小欣欣</div>
   </div>
 </div>
@@ -259,8 +262,9 @@
                 r = 0.8; g = 0.3; b = 0.4;
             }
 
+            // 👇 金色蜡烛火光 👇
             if (y > 1.52 && xAbs < 0.28) {
-                r = 1.0; g = 0.6 + Math.random() * 0.3; b = 0.0;
+                r = 1.0; g = 0.85; b = 0.0; 
             }
             colors.push(r, g, b);
         }

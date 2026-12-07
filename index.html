@@ -1,4 +1,5 @@
 
+
 ```html
 <!DOCTYPE html>
 <html lang="zh-CN">
@@ -14,7 +15,7 @@
             background: #06060f;
         }
         
-        /* 弹窗样式：半透明背景，放大 30% 的尺寸通过 JS 里的 scale 控制 */
+        /* 👇 弹窗样式：半透明背景，尺寸通过 JS 的 scale 放大 10% 👇 */
         #stage { position:absolute; inset:0; overflow:hidden; z-index:10; pointer-events:none; }
         .wish {
             position:absolute; min-width:150px; max-width:85vw;
@@ -241,7 +242,6 @@
         const colors = [];
         for (let i = 0; i < positions.length; i++) {
             const y = positions[i][1];
-            const xAbs = Math.abs(positions[i][0]);
             let r, g, b;
             
             if (y < -0.2) {
@@ -254,10 +254,6 @@
                 r = 0.85; g = 0.55; b = 0.6;
             } else {
                 r = 0.8; g = 0.3; b = 0.4;
-            }
-
-            if (y > 1.48 && xAbs < 0.3) {
-                r = 1.0; g = 0.85; b = 0.0;
             }
             colors.push(r, g, b);
         }
@@ -312,6 +308,30 @@
         });
         particleSystem = new THREE.Points(geometry, particleMat);
         scene.add(particleSystem);
+    }
+
+    /* 👇 独立的不受发光特效过曝影响的真实火苗 👇 */
+    let flameMesh = null;
+    let flameLight = null;
+
+    function createFlame() {
+        // 用一个几何体画出火苗的形状
+        const flameGeo = new THREE.ConeGeometry(0.08, 0.25, 16);
+        const flameMat = new THREE.MeshBasicMaterial({ 
+            color: 0xffaa00, // 纯正的金橙色
+            transparent: true, 
+            opacity: 0.95,
+            blending: THREE.NormalBlending // 使用普通混合，绝不过曝泛白
+        });
+        flameMesh = new THREE.Mesh(flameGeo, flameMat);
+        flameMesh.position.set(0, 1.62, 0); // 放在蜡烛正上方
+        flameMesh.visible = false;
+        scene.add(flameMesh);
+
+        // 加个点光源，让火苗照亮周围的粉蛋糕
+        flameLight = new THREE.PointLight(0xffaa00, 0, 2);
+        flameLight.position.set(0, 1.62, 0);
+        scene.add(flameLight);
     }
 
     let scanRingMain = null, scanRingSecondary = null;
@@ -571,7 +591,7 @@
         const stage = document.getElementById('stage');
         let count = 0;
         const spawn = () => {
-            // 👇 去掉了数量限制，它会永远循环叠放 👇
+            if (count > 150) return;
             const el = document.createElement('div');
             el.className = 'wish';
             el.textContent = WISHES[count % WISHES.length];
@@ -584,17 +604,15 @@
             el.style.left = Math.random() * (window.innerWidth - 150) + 'px';
             el.style.top = Math.random() * (window.innerHeight - 80) + 'px';
             
-            // 放大 30% 的尺寸
+            // 👇 这里改成了放大 10% 👇
             const baseScale = Math.random() * 0.4 + 0.8;
-            const bigScale = baseScale * 1.3; 
+            const bigScale = baseScale * 1.1; 
             
             el.style.transform = `scale(${bigScale}) rotate(${Math.random() * 30 - 15}deg)`;
             el.style.zIndex = count;
             
             stage.appendChild(el);
             close.onclick = (e) => { e.stopPropagation(); el.remove(); };
-            
-            // 为了防止手机卡死，稍微控制一下生成间隔，永远不会停下来
             setTimeout(spawn, Math.random() * 80 + 40);
         };
         spawn();
@@ -634,6 +652,7 @@
     initParticleSystem();
     preSortParticles();
     createScanRings();
+    createFlame(); // 初始化火苗
 
     function renderLoop(timestamp) {
         requestAnimationFrame(renderLoop);
@@ -693,12 +712,25 @@
                 scanRingMain.visible = false; scanRingSecondary.visible = false;
                 controls.autoRotate = true;
                 bloomPass.strength = 0.7; 
+                
+                // 👇 蛋糕成型，点亮独立火苗 👇
+                flameMesh.visible = true;
+                flameLight.intensity = 1.5;
+                
                 triggerPopups(); 
             }
         } else if (animPhase === ANIM_PHASE.DONE) {
             updateParticlePositions(currentTimeSec);
             updateFireworks();
             
+            // 👇 让独立火苗微微跳动，模拟真实燃烧 👇
+            if (flameMesh) {
+                const scaleY = 1 + Math.sin(currentTimeSec * 15) * 0.1;
+                const scaleX = 1 + Math.cos(currentTimeSec * 12) * 0.05;
+                flameMesh.scale.set(scaleX, scaleY, scaleX);
+                flameLight.intensity = 1.5 + Math.sin(currentTimeSec * 15) * 0.3;
+            }
+
             fireworkTimer += 0.016;
             if (fireworkTimer > 0.4) { 
                 trigger3DFirework();
